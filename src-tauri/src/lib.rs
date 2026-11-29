@@ -199,6 +199,8 @@ pub fn run() {
             commands::antigravity_disconnect,
         ])
         .setup(move |app| {
+            // Every window, including ones opened later, takes this theme.
+            app.handle().set_theme(initial_settings.theme.window_theme());
             // Setup system tray
             let tray_ready = match setup_tray(app.handle(), &initial_settings) {
                 Ok(_) => true,

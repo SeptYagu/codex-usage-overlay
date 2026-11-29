@@ -122,6 +122,8 @@ export interface OverlaySettings {
   antigravityPool?: AntigravityPool;
   showProviderLogo: boolean;
   overlayLayout: 'grouped' | 'stacks';
+  /** Light or dark for every window; `system` follows Windows' app mode. */
+  theme: 'system' | 'light' | 'dark';
   scalePercent: number;
   backgroundTransparencyPercent: number;
   showCredits: boolean;
@@ -177,6 +179,7 @@ export const DEFAULT_SETTINGS: OverlaySettings = {
   antigravityPool: 'auto',
   showProviderLogo: true,
   overlayLayout: 'grouped',
+  theme: 'system',
   scalePercent: 175,
   backgroundTransparencyPercent: 23,
   showCredits: true,

@@ -179,6 +179,16 @@ function OverlayPage({ settings, savePatch }: { settings: OverlaySettings; saveP
   return <>
     <Section id="settings-appearance" title={t('sectionAppearance')}>
       <div className={selectRow}>
+        <label htmlFor="app-theme" className="text-sm font-medium">{t('theme')}</label>
+        <select id="app-theme" aria-describedby="app-theme-hint" value={settings.theme ?? 'system'}
+          onChange={e => update('theme', e.target.value as OverlaySettings['theme'])} className={select}>
+          <option value="system">{t('themeSystem')}</option>
+          <option value="light">{t('themeLight')}</option>
+          <option value="dark">{t('themeDark')}</option>
+        </select>
+      </div>
+      <p id="app-theme-hint" className={hint}>{t('themeHint')}</p>
+      <div className={selectRow}>
         <label htmlFor="overlay-layout" className="text-sm font-medium">{t('overlayLayout')}</label>
         <select id="overlay-layout" aria-describedby="overlay-layout-hint" value={settings.overlayLayout}
           onChange={e => update('overlayLayout', e.target.value as OverlaySettings['overlayLayout'])} className={select}>

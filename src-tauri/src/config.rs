@@ -12,6 +12,30 @@ pub enum OverlayLayout {
     Grouped,
 }
 
+/// Light or dark for every window: Windows' app mode, or a fixed choice.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemePreference {
+    Light,
+    Dark,
+    /// Follows Windows' default app mode. An unknown saved value falls back here.
+    #[default]
+    #[serde(other)]
+    System,
+}
+
+impl ThemePreference {
+    /// The app-wide window theme; `None` follows Windows. Tauri passes it on to
+    /// each window's title bar and WebView2 color scheme, which the CSS follows.
+    pub fn window_theme(self) -> Option<tauri::Theme> {
+        match self {
+            ThemePreference::Light => Some(tauri::Theme::Light),
+            ThemePreference::Dark => Some(tauri::Theme::Dark),
+            ThemePreference::System => None,
+        }
+    }
+}
+
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SoundMode {
@@ -304,6 +328,8 @@ pub struct OverlaySettings {
     pub show_provider_logo: bool,
     #[serde(default)]
     pub overlay_layout: OverlayLayout,
+    #[serde(default)]
+    pub theme: ThemePreference,
     #[serde(default = "default_scale")]
     pub scale_percent: u32,
     #[serde(default = "default_transparency")]
@@ -392,6 +418,7 @@ impl Default for OverlaySettings {
             antigravity_pool: AntigravityPool::default(),
             show_provider_logo: default_true(),
             overlay_layout: OverlayLayout::default(),
+            theme: ThemePreference::default(),
             scale_percent: default_scale(),
             background_transparency_percent: default_transparency(),
             show_credits: default_true(),

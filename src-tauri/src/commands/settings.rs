@@ -54,6 +54,18 @@ fn deserialize_strict_layout<'de, D: serde::Deserializer<'de>>(
     }
 }
 
+fn deserialize_strict_theme<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<crate::config::ThemePreference>, D::Error> {
+    let raw = String::deserialize(deserializer)?;
+    match raw.as_str() {
+        "system" => Ok(Some(crate::config::ThemePreference::System)),
+        "light" => Ok(Some(crate::config::ThemePreference::Light)),
+        "dark" => Ok(Some(crate::config::ThemePreference::Dark)),
+        _ => Err(serde::de::Error::custom("Invalid theme")),
+    }
+}
+
 fn deserialize_strict_sound_mode<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<crate::config::SoundMode>, D::Error> {
@@ -243,6 +255,8 @@ pub struct SettingsPatch {
     pub show_provider_logo: Option<bool>,
     #[serde(default, deserialize_with = "deserialize_strict_layout")]
     pub overlay_layout: Option<crate::config::OverlayLayout>,
+    #[serde(default, deserialize_with = "deserialize_strict_theme")]
+    pub theme: Option<crate::config::ThemePreference>,
     #[serde(default, deserialize_with = "deserialize_present_some")]
     pub scale_percent: Option<u32>,
     #[serde(default, deserialize_with = "deserialize_present_some")]
@@ -316,6 +330,9 @@ impl SettingsPatch {
         }
         if let Some(v) = self.show_provider_logo {
             settings.show_provider_logo = v;
+        }
+        if let Some(v) = self.theme {
+            settings.theme = v;
         }
         if let Some(v) = &self.overlay_layout {
             settings.overlay_layout = v.clone();
@@ -602,6 +619,31 @@ mod settings_patch_tests {
     }
 
     #[test]
+    fn theme_follows_windows_by_default_and_patches_strictly() {
+        use crate::config::ThemePreference;
+        let absent: crate::config::OverlaySettings = serde_json::from_value(serde_json::json!({})).unwrap();
+        assert_eq!(absent.theme, ThemePreference::System, "an upgraded profile keeps following Windows");
+        let unknown: crate::config::OverlaySettings = serde_json::from_value(serde_json::json!({"theme": "sepia"})).unwrap();
+        assert_eq!(unknown.theme, ThemePreference::System);
+        for (wire, theme, window) in [
+            ("system", ThemePreference::System, None),
+            ("light", ThemePreference::Light, Some(tauri::Theme::Light)),
+            ("dark", ThemePreference::Dark, Some(tauri::Theme::Dark)),
+        ] {
+            let changes = validate_settings_patch(&serde_json::json!({"theme": wire}), false).unwrap();
+            assert_eq!(changes.theme, Some(theme));
+            let mut settings = crate::config::OverlaySettings::default();
+            changes.apply_to(&mut settings);
+            assert_eq!(settings.theme, theme);
+            assert_eq!(serde_json::to_value(&settings).unwrap().get("theme"), Some(&serde_json::json!(wire)));
+            assert_eq!(theme.window_theme(), window);
+        }
+        for bad in [serde_json::json!("sepia"), serde_json::json!("Dark"), serde_json::json!(null), serde_json::json!(1)] {
+            assert!(validate_settings_patch(&serde_json::json!({"theme": bad}), false).is_err());
+        }
+    }
+
+    #[test]
     fn history_show_used_defaults_off_and_patches_strictly() {
         let absent: crate::config::OverlaySettings = serde_json::from_value(serde_json::json!({})).unwrap();
         assert!(!absent.history_show_used, "an upgraded profile shows remaining quota");
@@ -863,6 +905,9 @@ pub(crate) async fn apply_settings_patch<S: TrayPresentationSink>(
         }
         if geometry_changed {
             crate::dock::keep_in_work_area(app, state).await;
+        }
+        if changes.theme.is_some() {
+            app.set_theme(envelope.settings.theme.window_theme());
         }
     }
     let new_settings = &envelope.settings;

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A **Theme** choice in Settings → Overlay → Appearance: **Follow Windows** (the default, as before), **Light** or **Dark**. It applies to every window, including the title bars of Settings and Usage history and windows opened later, and takes effect immediately.
+
 ## [1.11.1] - 2026-11-28
 
 Stable release of the Settings window and usage history changes from `1.11.0-preview.1` and `1.11.0-preview.2`, plus the fix below. There was no separate `1.11.0` stable release.

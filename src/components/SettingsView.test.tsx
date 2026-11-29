@@ -269,3 +269,22 @@ describe('Claude Code sign-in', () => {
     expect(panel.getByRole('alert').textContent).toContain('No usable terminal login.');
   });
 });
+
+describe('theme', () => {
+  it('follows Windows by default and saves a fixed choice', async () => {
+    const view = await mount();
+    view.page('settingsPageOverlay');
+    const theme = view.getByRole('combobox', { name: 'Theme' }) as HTMLSelectElement;
+    expect(theme.value).toBe('system');
+    expect([...theme.options].map(option => option.textContent)).toEqual(['Follow Windows', 'Light', 'Dark']);
+    expect(view.getByText(/Applies to the overlay, Settings, Usage history and the tray menu/)).toBeTruthy();
+    fireEvent.change(theme, { target: { value: 'dark' } });
+    expect(view.onPatchSettings).toHaveBeenCalledWith({ theme: 'dark' }, false);
+  });
+
+  it('shows the saved choice', async () => {
+    const view = await mount({ theme: 'light' });
+    view.page('settingsPageOverlay');
+    expect((view.getByRole('combobox', { name: 'Theme' }) as HTMLSelectElement).value).toBe('light');
+  });
+});
