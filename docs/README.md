@@ -4,6 +4,7 @@
 
 ## 产品与功能规划
 
+- [QuotaMaestro 公开版实施计划](implementation-plan.md)，涵盖仓库迁移、旧用户升级、任务自动继续、周额度窗口和缓存保温的验收顺序。
 - [产品征名与改名规划](product-renaming-plan.md)：候选名称、仓库迁移选择与旧版升级兼容要求。
 - 使用历史：[原始规划](usage-history-plan.md)、[剩余额度时间线](usage-history-remaining-chart-plan.md)、[显示模式选择](usage-history-display-mode-select-plan.md)、[统一实施方案](usage-history-unified-implementation-plan.md)。
 - [五小时重置通知规划](five-hour-reset-notification-plan.md)；[每周重置目标会话消息需求](weekly-reset-target-session-message-requirements.md)。
