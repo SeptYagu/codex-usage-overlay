@@ -16,7 +16,7 @@ A small always-on-top Windows overlay that shows how much of your AI coding quot
 - **Protection when quota runs low.** Codex gets a cooperative pause request. Claude Code and Antigravity get hooks that refuse new requests. Each provider has its own thresholds.
 - **Reset notifications** for each quota, with the Windows sound or your own audio file.
 - **Usage history.** A timeline, daily consumption and past quota windows, kept on your computer.
-- **Stays out of the way.** It docks to a screen edge as two slim bars, can let clicks pass through, and follows the Windows light or dark mode (or a theme you pick).
+- **Edge docking and click-through.** Collapse the overlay into two slim bars at a screen edge or let clicks reach the window underneath.
 - English, Simplified Chinese, Traditional Chinese and Russian.
 
 ## Install
@@ -38,7 +38,15 @@ You need Windows 10 or 11 with WebView2, plus at least one supported provider in
 - **Switch providers** by clicking the logo at the start of the overlay. **Automatically rotate quotas** (Settings → Quota rotation) cycles through the providers you choose every 3–30 seconds, and pauses while you hover or interact.
 - **Auto hide at screen edge:** drag the overlay to the edge of a screen and it collapses into two quota bars, then expands when you hover. It works across multiple monitors. **Show 10% grid on edge bars** adds tick marks to the collapsed bars.
 - **Mouse click-through** lets clicks reach the windows behind the overlay. Turn it off again from the tray menu.
-- **Appearance:** choose the theme (*Follow Windows*, *Light* or *Dark*), the *Grouped capsule* or *Metric stacks* layout, a size from 100% to 250%, background transparency, and which readings to show.
+- Under **Settings → Overlay**, choose the *Grouped capsule* or *Metric stacks* layout, a size from 100% to 250%, background transparency, and which readings to show.
+
+### Change the theme
+
+Go to **Settings → Overlay → Appearance → Theme**. **Follow Windows** uses the default Windows app mode. Choose **Light** or **Dark** to keep a fixed theme.
+
+Changes apply immediately to the overlay, Settings, Usage history and the tray menu, including the Settings and Usage history title bars. Your choice is kept when the app restarts.
+
+The theme selector was added after `v1.11.1`. See the [changelog](CHANGELOG.md) for release status.
 
 ## Settings
 
