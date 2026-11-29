@@ -1,34 +1,34 @@
-# QuotaButler：品牌定位与改名步骤规划
+# QuotaMaestro：品牌定位与改名步骤规划
 
-**状态：** 2026-11-29 品牌已选定为 QuotaButler / AI 额度管家；仓库 slug 拟为 `quota-butler`，迁移方式待定。本文件不执行改名、迁移、发布或安装
+**状态：** 2026-11-29 选定 QuotaMaestro（额度指挥家）。公开版源码和 Git 标签已复制到 [SeptYagu/quota-maestro](https://github.com/SeptYagu/quota-maestro)。已选择方案 B。现行 Windows 安装包和自动更新继续由原仓库提供，桥接版待实现和验证。
 
-**基线：** 2026-11-24，公开版 `main` 的 `e2aa5c0`（应用版本 1.10.0）
+**基线：** 原规划基于 2026-11-24 的 `e2aa5c0`（1.10.0）。新仓库从公开版 `main` 的 `6fc21e8` 建立，建仓时最新正式版为 [v1.11.1](https://github.com/SeptYagu/codex-usage-overlay/releases/tag/v1.11.1)。
 
 ## 1. 品牌命名与产品定位提案（2026-11-29）
 
 ### 1.1 名称决定
 
-维护者已认可 **QuotaButler** 为新产品品牌。此决定更新原征名阶段的结论；仓库迁移方式、具体实施版本及内部应用身份仍须依照后续章节验证后决定。
+维护者选定 QuotaMaestro 为公开版品牌，中文名为「额度指挥家」。
 
 | 项目 | 建议规范 |
 | --- | --- |
-| 英文品牌 | QuotaButler |
-| 简体中文名 | AI 额度管家 |
-| 繁体中文名 | AI 額度管家 |
-| 仓库 slug | `quota-butler`（拟用，尚未创建或迁移） |
+| 英文品牌 | QuotaMaestro |
+| 简体中文名 | 额度指挥家 |
+| 繁体中文名 | 額度指揮家 |
+| 仓库 slug | `quota-maestro` |
 | 英文产品类别 | AI Resource Manager |
 | 中文产品类别 | AI 资源管理与自动化优化工具 |
 | 英文口号 | Make Every Quota Count. |
 | 中文口号 | 让每一份 AI 额度都物尽其用。 |
 | 核心能力 | Monitor. Predict. Automate. Optimize. |
 
-统一使用大小写 QuotaButler，不在品牌中限定 Codex、Agent、Overlay 或某一种服务商。首次改名的 README 与发布说明使用 **QuotaButler（原 Codex Usage Overlay）** / **QuotaButler (formerly Codex Usage Overlay)**。描述中保留 AI usage、quota monitoring、desktop overlay、automatic pause/resume 等与实际能力相符的检索关键词。拟议仓库 slug 并非现有地址；首版不承诺更改 EXE 名称。
+对外统一使用完整名称 QuotaMaestro。首次品牌发布标明「原 Codex Usage Overlay」，并说明自动恢复的适用来源。规划中的功能在验证后列入支持清单。
 
 ### 1.2 产品理念：从看额度到管额度
 
-传统额度监视器回答“我还有多少额度？”；QuotaButler 要回答“怎样把已经拥有的 AI 资源转化为尽可能多的有效工作？”
+传统额度监视器回答“我还有多少额度？”；QuotaMaestro 要回答“怎样把已经拥有的 AI 资源转化为尽可能多的有效工作？”
 
-Quota 表达订阅额度与有限资源，Butler 表达主动照管、适时干预、减少用户操作负担。悬浮窗是轻量级交互入口，而非产品边界。产品围绕多个服务商的各自额度周期、任务状态与资源特征，形成监控、预测、保护、恢复与优化的闭环，不把资源利用率简单等同于额度消耗率。
+Quota 指用户已经订阅的额度，Maestro 表达对任务时机的安排。用量预测帮助用户判断额度能否撑到重置，低额度保护让任务适时暂停。任务接续、周额度窗口管理和缓存维护的支持情况见下表。
 
 | 能力 | 用户价值 | 当前证据或规划 |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Quota 表达订阅额度与有限资源，Butler 表达主动照管、适时干�
 
 ### 1.3 差异化原则
 
-- 用户应能专注于实际工作，由管家负责观察、提醒和经授权的自动化；自动行为应可独立启停，尊重用户选择的会话与来源。
+- 用户应能专注于实际工作，由应用负责观察、提醒和经授权的自动化；自动行为应可独立启停，尊重用户选择的会话与来源。
 - 优化目标是有效工作量、连续性与订阅价值，而非为消耗额度而消耗额度。预测是估算，不是保证；状态不明时不盲目恢复或重复触发。
 - 自动激活、缓存维护及恢复须遵循服务商规则和用户授权；计入自身消耗，设置必要的停止条件，避免无意义请求、重复调度、额外成本及绕过限额。
 - 保持轻量桌面交互与本地优先的数据处理原则。新增服务商交互需要说明其数据访问、请求行为和配置影响，不因改名改变现有隐私承诺。
@@ -57,22 +57,22 @@ Quota 表达订阅额度与有限资源，Butler 表达主动照管、适时干�
 | AI Usage Overlay | AI 用量悬浮窗 | `ai-usage-overlay` | 来源范围宽，但突出显示而非主动管理 |
 | QuotaPeek | 额度速览 | `quota-peek` | 适合轻量查看，不能充分表达自动化 |
 | QuotaSteward | 额度统筹者 | `quota-steward` | 专业且准确，但较长，较弱的人格化记忆点 |
-| QuotaMaestro | 额度指挥家 | `quota-maestro` | 突出调度，但对当前能力容易产生过度期待 |
-| **QuotaButler** | **AI 额度管家** | `quota-butler` | **采纳的品牌**；兼顾资源管理、主动服务、易记性与未来扩展 |
+| **QuotaMaestro** | **额度指挥家** | `quota-maestro` | 已采纳。突出多来源额度预测、任务保护和接续时机。 |
+| QuotaButler | AI 额度管家 | `quota-butler` | 已放弃，存在同名同类公开项目。 |
 
-2026-11-29 对 QuotaButler 软件、AI 额度工具、GitHub 及商标相关关键词进行初步公开网页检索，未返回明显同名结果；这不是完整的 GitHub slug、商标注册或域名可用性核查。正式迁移及公开品牌发布前应核实目标 owner 下仓库 slug、主要软件分发渠道及适用商标范围。
+2026-11-29 复查发现已有[同名额度管家](https://github.com/manwithshit/quota-butler)。建仓前，GitHub 仓库名搜索未见 QuotaMaestro 或 quota-maestro，npm 与 PyPI 的两个包名查询均返回 404。已有 [Antigravity Maestro](https://marketplace.visualstudio.com/items?itemName=husamettinulutas.antigravity-maestro) 使用相同后缀并提供额度监控，因此产品统一展示完整品牌。公开网页检索没有覆盖全部商标注册记录。
 
 ### 1.5 对外描述建议
 
-中文定位：QuotaButler（AI 额度管家）是一款面向多种 AI 服务的轻量桌面资源管理工具。它通过额度监控、消耗预测与自动保护帮助用户管理订阅资源，并以任务恢复、额度周期管理和资源优化为进一步发展方向。
+中文定位：QuotaMaestro（额度指挥家）是一款面向多种 AI 服务的轻量桌面资源管理工具。它通过额度监控、消耗预测与自动保护帮助用户管理订阅资源，并以任务恢复、额度周期管理和资源优化为进一步发展方向。
 
-英文定位：QuotaButler is a lightweight desktop AI resource manager that helps you make the most of your subscriptions through quota monitoring, usage forecasting, and automated protection. Its roadmap includes task resumption, quota-window management, and resource optimization.
+英文定位：QuotaMaestro is a lightweight desktop AI resource manager that helps you make the most of your subscriptions through quota monitoring, usage forecasting, and automated protection. Its roadmap includes task resumption, quota-window management, and resource optimization.
 
 功能实际发布后再将对应 roadmap 表述改为已支持，不提前承诺 GPT/Gemini 自动激活或 Claude 缓存保温的可用性与效果。
 
 ### 1.6 执行边界
 
-本次仅提交品牌与定位决议，不修改代码、安装标识、数据路径、签名密钥、桥接协议、版本号或仓库地址。已有阶段 0–3 的兼容性设计及旧版无感升级契约继续有效。待核实名称及锁定实施基线后进入阶段 1，仓库迁移方式仍由阶段 2 的兼容验证决定。私有 P 版不在本次决议实施范围内。
+本次建立公开源码仓库并更新品牌文档。阶段 0 的升级矩阵、阶段 1 的应用界面改名以及阶段 2 的签名桥接发布仍待执行。私有 P 版独立维护。
 
 ## 2. 现状与影响清单
 
@@ -104,7 +104,7 @@ GitHub 官方说明：若选择原仓库改名，旧仓库的网页与 Git 访�
 ### 阶段 0：锁定基线与兼容矩阵
 
 1. 在开始改代码前记录当时的最新正式版、预览版、远端分支、签名公钥、当前安装包三种形态（NSIS、MSI、便携 ZIP）及其实际更新地址；只使用可复现的已发布包做旧版样本。
-2. 建立旧版 → 新版矩阵：NSIS 原地升级、MSI 原地升级、便携版更新助手替换、开机自启、设置/额度历史/窗口位置、Claude 与 Antigravity 钩子、DSH 连接。记录每项原始路径、文件名和验收结果。
+2. 按 x64 与 ARM64 分别建立旧版 → 新版矩阵：NSIS 原地升级、MSI 原地升级、便携版更新助手替换、开机自启、设置/额度历史/窗口位置、Claude 与 Antigravity 钩子、DSH 连接。记录每项原始路径、文件名和验收结果。
 3. 全局检索旧名称，但按“用户文案、构建产物、持久化身份、外部协议、历史资料”归类。保留 `Codex` 来源本身的名称；不做无差别替换。
 
 **通过条件：** 有一份可核对的基线和升级矩阵，能够区分哪些旧名是品牌，哪些旧名是兼容标识。
@@ -126,7 +126,7 @@ GitHub 官方说明：若选择原仓库改名，旧仓库的网页与 Git 访�
 | A：原仓库改名 | 将当前仓库改为最终 slug，继续在同一仓库发布。 | 演练并实测旧 Release、预览 API 与更新清单 URL 的重定向；旧用户可能直接跳到任何未来版本，因此未来包持续兼容旧客户端。检查外部 Action/工作流引用。 |
 | B：新仓库加旧仓库桥接版 | 新建最终 slug 的仓库；旧仓库最后发布一个高于所有旧版、沿用旧安装身份且用原密钥签名的稳定桥接版，此后让旧仓库的 `latest.json` 和预览查询始终选到它。桥接版的正式更新地址、预览 API 和资产前缀改指新仓库。 | 长期保留旧仓库和桥接 Release；新仓库配置签名与发布工作流。新仓库首版版本必须高于桥接版，并由桥接版验证新地址和新包。旧版必须能从旧仓库直接跳到桥接版。 |
 
-1. 名称和仓库 slug 确定后，比较 A/B 的旧版升级实测结果、维护成本和回退路径，再记录最终选择。不得因为已提出某个候选名称而提前创建或重命名仓库。
+1. 已选方案 B 并完成源码复制。切换发布入口前，先验证旧仓库桥接版、两个更新通道和新仓库后续版本。方案 A 留作决策记录。
 2. 选择 A 时，先用独立测试仓库演练重定向，再改正式仓库；立即用旧版实测正式及预览更新、签名和下载。检查其他仓库是否以旧地址调用本仓库 Action/可复用工作流；这些引用不能依赖重定向。旧名不再创建同名仓库。
 3. 选择 B 时，旧仓库桥接版继续使用旧包名、ZIP 条目、安装身份和数据目录，桥接安装包仍由原密钥签名；其运行时正式与预览更新逻辑均指向新仓库，不能仅在 Tauri `endpoints` 末尾增加新地址，因为旧地址仍返回有效清单时不会自动切到第二地址。[Tauri Updater](https://v2.tauri.app/plugin/updater/) 新仓库发布包须由桥接版内置公钥所信任的密钥签名；若要换键，先在桥接版内置新公钥，旧仓库桥接安装包仍用旧密钥签名。旧仓库停止发布更高版本并保持桥接 Release 可下载；新仓库的 CI、签名密钥配置和 Release 资产需单独核验。
 
@@ -145,7 +145,7 @@ GitHub 官方说明：若选择原仓库改名，旧仓库的网页与 Git 访�
 
 - 各阶段分别提交，只纳入本阶段改动并审阅 diff。代码阶段运行 `npm run build`、`npm test`、`cargo test --manifest-path src-tauri/Cargo.toml --workspace --locked` 和 `./scripts/Test-TauriRelease.ps1`；仅文档阶段做链接与 `git diff --check`。
 - 推送 `main` 后等待该提交的 Windows `CI` 成功。按 [`AGENTS.md`](../AGENTS.md) 和 [`RELEASING.md`](../RELEASING.md) 更新版本及发布说明，再为**同一已验证提交**创建标签；正式 Windows 包只由 `Release overlay` 工作流签名发布。
-- 对阶段 1–3 的正式包核对 NSIS、MSI、便携 ZIP、三份更新签名、`latest.json`、`SHA256SUMS.txt` 与公开 Release，并用已安装旧版实测升级。未完成的实机验收写入发布说明，不用单元测试代替升级证明。
+- 对阶段 1–3 的正式包核对 NSIS、MSI、便携 ZIP、x64 与 ARM64 各三份更新签名（共六份）、`latest.json`、`SHA256SUMS.txt` 与公开 Release，并用已安装旧版实测升级。未完成的实机验收写入发布说明，不用单元测试代替升级证明。
 - 任何阶段发现旧版无法升级、目标文件名不匹配、签名失败或设置分叉，停止该阶段发布，修复并重新验收；保留上一版可用的下载与更新路径。
 
 ## 6. 本次文档任务边界

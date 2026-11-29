@@ -1,7 +1,7 @@
-# Codex Usage Overlay
+# QuotaMaestro · 额度指挥家（原 Codex Usage Overlay）
 
 [![GitHub Release](https://img.shields.io/github/v/release/SeptYagu/codex-usage-overlay?color=3b82f6&logo=github)](https://github.com/SeptYagu/codex-usage-overlay/releases/latest)
-[![CI](https://github.com/SeptYagu/codex-usage-overlay/actions/workflows/ci.yml/badge.svg)](https://github.com/SeptYagu/codex-usage-overlay/actions/workflows/ci.yml)
+[![CI](https://github.com/SeptYagu/quota-maestro/actions/workflows/ci.yml/badge.svg)](https://github.com/SeptYagu/quota-maestro/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows)](https://github.com/SeptYagu/codex-usage-overlay/releases/latest)
 
@@ -21,7 +21,7 @@
 
 ## 安装
 
-从[发布页](https://github.com/SeptYagu/codex-usage-overlay/releases/latest)下载最新版本。每个版本提供 NSIS 安装程序（`-setup.exe`）、MSI 安装包和便携 ZIP：
+本仓库用于 QuotaMaestro 的开发。现行 Windows 版仍从原项目下载和更新。 从[发布页](https://github.com/SeptYagu/codex-usage-overlay/releases/latest)下载最新版本。每个版本提供 NSIS 安装程序（`-setup.exe`）、MSI 安装包和便携 ZIP：
 
 - `x64` 适用于常见的 Intel/AMD 电脑，`arm64` 适用于 Snapdragon 等 ARM 电脑。
 - 便携版解压后运行 `CodexUsageOverlay.exe`。

@@ -1,7 +1,7 @@
-# Codex Usage Overlay
+# QuotaMaestro (formerly Codex Usage Overlay)
 
 [![GitHub Release](https://img.shields.io/github/v/release/SeptYagu/codex-usage-overlay?color=3b82f6&logo=github)](https://github.com/SeptYagu/codex-usage-overlay/releases/latest)
-[![CI](https://github.com/SeptYagu/codex-usage-overlay/actions/workflows/ci.yml/badge.svg)](https://github.com/SeptYagu/codex-usage-overlay/actions/workflows/ci.yml)
+[![CI](https://github.com/SeptYagu/quota-maestro/actions/workflows/ci.yml/badge.svg)](https://github.com/SeptYagu/quota-maestro/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows)](https://github.com/SeptYagu/codex-usage-overlay/releases/latest)
 
@@ -21,7 +21,7 @@ A small always-on-top Windows overlay that shows how much of your AI coding quot
 
 ## Install
 
-Download the latest release from the [releases page](https://github.com/SeptYagu/codex-usage-overlay/releases/latest). Each version comes as an NSIS installer (`-setup.exe`), an MSI installer, or a portable ZIP:
+This repository hosts QuotaMaestro development. The current Windows release and in-app updates are available from the original project. Download the latest release from the [releases page](https://github.com/SeptYagu/codex-usage-overlay/releases/latest). Each version comes as an NSIS installer (`-setup.exe`), an MSI installer, or a portable ZIP:
 
 - `x64` is for most Intel and AMD PCs; `arm64` is for ARM PCs such as Snapdragon laptops.
 - For the portable ZIP, extract it and run `CodexUsageOverlay.exe`.
