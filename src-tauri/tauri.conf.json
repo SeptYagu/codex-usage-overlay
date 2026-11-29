@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Codex Usage Overlay",
+        "title": "QuotaMaestro",
         "width": 380,
         "height": 90,
         "transparent": true,
@@ -27,7 +27,7 @@
       },
       {
         "label": "settings",
-        "title": "Settings",
+        "title": "QuotaMaestro Settings",
         "url": "index.html#settings",
         "width": 960,
         "height": 700,

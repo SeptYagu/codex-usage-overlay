@@ -308,23 +308,31 @@ fn block_reason(
         .map(|at| format_countdown(at.saturating_sub(now)));
     match (locale, kind) {
         ("zh-CN", WindowKind::FiveHour) => format!(
-            "{provider_label} 5 小时额度仅剩 {remaining}%{}。Codex Usage Overlay 已拦截此请求；可在其设置中关闭额度保护。",
+            "{provider_label} 5 小时额度仅剩 {remaining}%{}。额度指挥家已拦截此请求；可在其设置中关闭额度保护。",
             countdown.map(|c| format!("，约 {c} 后重置")).unwrap_or_default()
         ),
         ("zh-CN", WindowKind::Weekly) => format!(
-            "{provider_label} 每周额度仅剩 {remaining}%{}。Codex Usage Overlay 已拦截此请求；可在其设置中关闭额度保护。",
+            "{provider_label} 每周额度仅剩 {remaining}%{}。额度指挥家已拦截此请求；可在其设置中关闭额度保护。",
             countdown.map(|c| format!("，约 {c} 后重置")).unwrap_or_default()
         ),
         ("zh-Hant", WindowKind::FiveHour) => format!(
-            "{provider_label} 5 小時額度僅剩 {remaining}%{}。Codex Usage Overlay 已攔截此請求；可在其設定中關閉額度保護。",
+            "{provider_label} 5 小時額度僅剩 {remaining}%{}。額度指揮家已攔截此請求；可在其設定中關閉額度保護。",
             countdown.map(|c| format!("，約 {c} 後重置")).unwrap_or_default()
         ),
         ("zh-Hant", WindowKind::Weekly) => format!(
-            "{provider_label} 每週額度僅剩 {remaining}%{}。Codex Usage Overlay 已攔截此請求；可在其設定中關閉額度保護。",
+            "{provider_label} 每週額度僅剩 {remaining}%{}。額度指揮家已攔截此請求；可在其設定中關閉額度保護。",
             countdown.map(|c| format!("，約 {c} 後重置")).unwrap_or_default()
         ),
+        ("ru-RU", kind) => format!(
+            "{provider_label}: осталось {remaining}% от {} лимита{}. QuotaMaestro заблокировал запрос. Чтобы продолжить, отключите защиту квоты в настройках QuotaMaestro.",
+            match kind {
+                WindowKind::FiveHour => "пятичасового",
+                WindowKind::Weekly => "недельного",
+            },
+            countdown.map(|c| format!(" (сброс через {c})")).unwrap_or_default()
+        ),
         (_, kind) => format!(
-            "{provider_label} {} limit has {remaining}% left{}. Codex Usage Overlay blocked this request; turn off the quota guard in its settings to continue.",
+            "{provider_label} {} limit has {remaining}% left{}. QuotaMaestro blocked this request; turn off the quota guard in its settings to continue.",
             match kind {
                 WindowKind::FiveHour => "5-hour",
                 WindowKind::Weekly => "weekly",

@@ -561,7 +561,7 @@ async fn request_usage_observed<R: AsyncBufRead + Unpin, W: AsyncWrite + Unpin>(
                 "params": {
                     "clientInfo": {
                         "name": "codex-usage-overlay",
-                        "title": "Codex Usage Overlay",
+                        "title": "QuotaMaestro",
                         "version": env!("CARGO_PKG_VERSION")
                     },
                     "capabilities": { "experimentalApi": true }

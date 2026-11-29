@@ -357,7 +357,7 @@ mod tests {
     fn the_guard_blocks_at_or_below_either_threshold() {
         let snapshot = parse_statusline(&input(95.0, json!(NOW + 4800), 50.0, json!(NOW + 86_400)), NOW).unwrap();
         let GuardDecision::Block(reason) = guard_decision(Some(&guard(5, 2)), Some(&snapshot), NOW) else { panic!() };
-        assert_eq!(reason, "Claude 5-hour limit has 5% left (resets in 1h 20m). Codex Usage Overlay blocked this request; turn off the quota guard in its settings to continue.");
+        assert_eq!(reason, "Claude 5-hour limit has 5% left (resets in 1h 20m). QuotaMaestro blocked this request; turn off the quota guard in its settings to continue.");
         assert_eq!(guard_decision(Some(&guard(4, 2)), Some(&snapshot), NOW), GuardDecision::Allow);
 
         let weekly = parse_statusline(&input(10.0, json!(NOW + 60), 99.0, json!(NOW + 90_000)), NOW).unwrap();

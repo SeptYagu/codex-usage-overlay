@@ -157,7 +157,7 @@ pub fn tray_presentation(
     let claude = settings.provider == crate::config::Provider::Claude;
     let antigravity = settings.provider == crate::config::Provider::Antigravity;
     let mut tooltip = match status {
-        TrayReadStatus::Pending => "Codex Usage Overlay".to_string(),
+        TrayReadStatus::Pending => "QuotaMaestro".to_string(),
         TrayReadStatus::Error => match (crate::commands::resolve_locale(&settings.language), settings.provider) {
             ("zh-CN", crate::config::Provider::Claude) => "Claude 用量读取失败",
             ("zh-CN", crate::config::Provider::Antigravity) => "Antigravity 用量读取失败",
@@ -866,7 +866,7 @@ pub fn open_settings_window(app: &AppHandle) {
             "settings",
             WebviewUrl::App("index.html#settings".into()),
         )
-        .title("Settings")
+        .title("QuotaMaestro Settings")
         .inner_size(SETTINGS_DEFAULT_WIDTH, SETTINGS_DEFAULT_HEIGHT)
         .min_inner_size(SETTINGS_MIN_WIDTH, SETTINGS_MIN_HEIGHT)
         .max_inner_size(SETTINGS_MAX_WIDTH, SETTINGS_MAX_HEIGHT)
@@ -1352,10 +1352,10 @@ mod tests {
                 let sink = OfflineTray::default();
                 // This is the actual startup entry, including persisted false.
                 sink.present(startup_tray_presentation(&config.load_settings()));
-                sink.assert_frame(initial_dual, None, None, "Codex Usage Overlay");
+                sink.assert_frame(initial_dual, None, None, "QuotaMaestro");
                 for dual in [!initial_dual, initial_dual] {
                     crate::commands::apply_settings_patch(&sink, &owner, serde_json::json!({"showFiveHourQuota": dual}), false).await.unwrap();
-                    sink.assert_frame(dual, None, None, "Codex Usage Overlay");
+                sink.assert_frame(dual, None, None, "QuotaMaestro");
                 }
                 // First failure and toggles without cached usage.
                 *sink.next_usage.lock().unwrap() = Some(Err("offline read failure".into()));

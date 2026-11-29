@@ -505,22 +505,22 @@ pub fn show_update_notification(app: &AppHandle, language: &str, version: &str, 
 /// `ready` means the update was downloaded and installs when the app quits.
 pub(crate) fn update_notification_copy(language: &str, version: &str, ready: bool) -> (&'static str, String) {
     match crate::commands::resolve_locale(language) {
-        "zh-CN" => ("Codex 用量悬浮窗更新", if ready {
+        "zh-CN" => ("QuotaMaestro（额度指挥家）更新", if ready {
             format!("{version} 版已下载，将在退出时安装。")
         } else {
             format!("发现新版本 {version}。")
         }),
-        "zh-Hant" => ("Codex 用量懸浮窗更新", if ready {
+        "zh-Hant" => ("QuotaMaestro（額度指揮家）更新", if ready {
             format!("{version} 版已下載，將在退出時安裝。")
         } else {
             format!("發現新版本 {version}。")
         }),
-        "ru-RU" => ("Обновление Codex Usage Overlay", if ready {
+        "ru-RU" => ("Обновление QuotaMaestro", if ready {
             format!("Версия {version} загружена и будет установлена при выходе.")
         } else {
             format!("Доступна версия {version}.")
         }),
-        _ => ("Codex Usage Overlay update", if ready {
+        _ => ("QuotaMaestro update", if ready {
             format!("Version {version} has been downloaded and installs when you quit.")
         } else {
             format!("Version {version} is available.")

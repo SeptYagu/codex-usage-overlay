@@ -8,7 +8,7 @@ use crate::config::{OverlaySettings, Provider};
 use crate::tray::TrayPresentationSink;
 
 use super::{
-    check_and_notify_auto_update, dsh_monitor_enabled, resolve_locale, set_main_mouse_passthrough,
+    check_and_notify_auto_update, dsh_monitor_enabled, set_main_mouse_passthrough, settings_window_title,
     AppState, SettingsEnvelope,
 };
 
@@ -562,11 +562,15 @@ mod settings_patch_tests {
     #[test]
     fn update_notifications_are_localized_and_say_when_a_download_installs() {
         let (title, body) = crate::notify::update_notification_copy("en-US", "1.8.6", true);
-        assert_eq!(title, "Codex Usage Overlay update");
+        assert_eq!(title, "QuotaMaestro update");
         assert_eq!(body, "Version 1.8.6 has been downloaded and installs when you quit.");
         assert_eq!(crate::notify::update_notification_copy("en-US", "1.8.6", false).1, "Version 1.8.6 is available.");
-        assert_eq!(crate::notify::update_notification_copy("zh-CN", "1.8.6", false).1, "发现新版本 1.8.6。");
-        assert_eq!(crate::notify::update_notification_copy("zh-Hant", "1.8.6", true).1, "1.8.6 版已下載，將在退出時安裝。");
+        assert_eq!(crate::notify::update_notification_copy("zh-CN", "1.8.6", false),
+            ("QuotaMaestro（额度指挥家）更新", "发现新版本 1.8.6。".into()));
+        assert_eq!(crate::notify::update_notification_copy("zh-Hant", "1.8.6", true),
+            ("QuotaMaestro（額度指揮家）更新", "1.8.6 版已下載，將在退出時安裝。".into()));
+        assert_eq!(crate::notify::update_notification_copy("ru-RU", "1.8.6", false),
+            ("Обновление QuotaMaestro", "Доступна версия 1.8.6.".into()));
     }
 
     #[test]
@@ -925,13 +929,7 @@ pub(crate) async fn apply_settings_patch<S: TrayPresentationSink>(
         let displayed = state.monitors.get(Provider::ALL[state.displayed_provider.load(Ordering::Acquire) as usize]);
         crate::pause_control::status::publish(app, &displayed).await;
         if let Some(settings_win) = app.get_webview_window("settings") {
-            let title = match resolve_locale(&new_settings.language) {
-                "zh-CN" => "设置",
-                "zh-Hant" => "設定",
-                "ru-RU" => "Настройки",
-                _ => "Settings",
-            };
-            let _ = settings_win.set_title(title);
+            let _ = settings_win.set_title(settings_window_title(&new_settings.language));
         }
 
         // Broadcast updated settings to all windows

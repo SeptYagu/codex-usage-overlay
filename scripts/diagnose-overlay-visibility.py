@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""判定 Codex Usage Overlay 悬浮窗"看不见"时属于哪一类。
+r"""判定 QuotaMaestro 悬浮窗"看不见"时属于哪一类。
 
 只依赖 Python 标准库（ctypes），只支持 Windows。
 
@@ -39,7 +39,7 @@ import ctypes.wintypes as w  # noqa: E402  只在 Windows 上导入
 PROCESS_NAME = "codex-usage-overlay.exe"
 WEBVIEW_PROCESS_NAME = "msedgewebview2.exe"
 # src-tauri/tauri.conf.json 中 label="main" 的窗口标题；运行期不会改。
-OVERLAY_TITLE = "Codex Usage Overlay"
+OVERLAY_TITLES = {"QuotaMaestro", "Codex Usage Overlay"}
 WINDOW_CLASS = "Tauri Window"
 
 GW_HWNDPREV = 3
@@ -267,14 +267,14 @@ def _is_overlay(hwnd, app_pids):
         bool(user32.IsWindow(hwnd))
         and _pid(hwnd) in app_pids
         and _class(hwnd) == WINDOW_CLASS
-        and _title(hwnd) == OVERLAY_TITLE
+        and _title(hwnd) in OVERLAY_TITLES
     )
 
 
 def find_overlay(names, cached=None):
     """返回 (悬浮窗 hwnd 或 None, 本应用的 pid 集合, 本应用其它 Tauri 窗口的标题)。
 
-    只认标题为 OVERLAY_TITLE 的 Tauri 窗口：设置窗口和托盘弹窗（"Tray Menu"）属于同一个
+    只认 OVERLAY_TITLES 中的新旧主窗标题。设置窗口和托盘弹窗（"Tray Menu"）属于同一个
     进程、同一个窗口类，靠尺寸猜会认错。
     """
     app_pids = {pid for pid, name in names.items() if name == PROCESS_NAME}
@@ -287,7 +287,7 @@ def find_overlay(names, cached=None):
         if _pid(hwnd) not in app_pids or _class(hwnd) != WINDOW_CLASS:
             continue
         title = _title(hwnd)
-        if title == OVERLAY_TITLE:
+        if title in OVERLAY_TITLES:
             return hwnd, app_pids, []
         others.append(title)
     return None, app_pids, others
@@ -503,7 +503,7 @@ def main():
     except (AttributeError, ValueError):
         pass
 
-    parser = argparse.ArgumentParser(description="诊断 Codex Usage Overlay 悬浮窗为什么看不见")
+    parser = argparse.ArgumentParser(description="诊断 QuotaMaestro 悬浮窗为什么看不见")
     parser.add_argument("--watch", action="store_true", help="持续监视，只在状态变化时输出一行")
     parser.add_argument(
         "--seconds", type=float, default=0, help="监视时长（秒），0 表示一直跑到 Ctrl+C；大于 0 时自动进入 --watch"

@@ -1,4 +1,4 @@
-# DSH Codex usage overlay companion
+# QuotaMaestro companion for DSH Codex subscriptions
 
 独立、零依赖的 DSH Host 插件：通过公开 Connection Peer/Fetch API 提供一个当前用户受限的本机 HTTP 配对入口。它不读取 OAuth token、DSH launch token、浏览器 Cookie 或 DSH 私有服务表，也不修改订阅插件。
 

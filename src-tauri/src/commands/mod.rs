@@ -272,6 +272,15 @@ pub fn match_supported_locale(system_locale: &str) -> &'static str {
     }
 }
 
+pub(crate) fn settings_window_title(language: &str) -> &'static str {
+    match resolve_locale(language) {
+        "zh-CN" => "QuotaMaestro · 额度指挥家设置",
+        "zh-Hant" => "QuotaMaestro · 額度指揮家設定",
+        "ru-RU" => "Настройки QuotaMaestro",
+        _ => "QuotaMaestro Settings",
+    }
+}
+
 pub fn resolve_locale(language_setting: &str) -> &'static str {
     match language_setting {
         "zh-CN" => "zh-CN",

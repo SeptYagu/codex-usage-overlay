@@ -31,6 +31,8 @@ You need Windows 10 or 11 with WebView2, plus at least one supported provider in
 
 **Updates.** The tray menu shows when a new version is available; click the status line to install it. In Settings → General you can let the app check automatically and install updates when you exit. Turn on **Include preview releases** to also get preview builds. Each copy only updates to packages of its own architecture. To move an x64 install to the native ARM64 build, install the ARM64 package once; your settings and history are kept.
 
+The app interface uses the QuotaMaestro name. The Windows installed-apps list, portable executable, hooks, and `%LOCALAPPDATA%\CodexUsageOverlay` folder keep their original names so existing installs, settings and history carry forward.
+
 ## Using the overlay
 
 - **Move** it by dragging with the left mouse button. **Right-click** for the menu: refresh, settings, usage history, hide, quit.
@@ -65,6 +67,8 @@ Each provider has its own page with four sections:
 - **Notifications:** reset alerts and sounds.
 
 Changes apply immediately.
+
+The burn-rate display uses recent 5-hour readings from the selected provider. Weekly quota shows the remaining amount, reset time and history.
 
 ## Providers
 

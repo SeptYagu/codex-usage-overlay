@@ -13,7 +13,7 @@
 - 旧仓库[正式通道入口](https://github.com/SeptYagu/codex-usage-overlay/releases/latest/download/latest.json)实际返回 `1.11.1`，与该 tag 的清单字段一致。旧仓库[预览通道入口](https://api.github.com/repos/SeptYagu/codex-usage-overlay/releases?per_page=30)也包含正式版，算法会优先选择语义版本更高的 `1.11.1`。用预览版启动一次正式通道、再启动一次含预览通道，可覆盖预览客户端跳到稳定桥接版的行为。新仓库此时无 Release。
 - `v1.11.1`、`v1.11.0-preview.2`、`v1.10.0` 的 15 个程序包已下载。每个包的文件长度、SHA-256、清单 URL 和 `.sig` 一致。用源码内置公钥校验了包内容和 Minisign 受信任注释，各更改 1 字节后均验签失败。三个 tag 和新仓库基线的 Minisign 公钥包一致，SHA-256 为 `b77f4aba4a91140e55d2ea953f41941b8236b18db882dc1d7613dd1ff8b33c81`，公钥 ID 为 `0CFA38F145C3FAF8`。三个 DSH 适配层包也通过发布 SHA-256 校验。
 - 用 Windows Installer 只读打开上述五份 MSI：产品名均为 `codex-usage-overlay`，UpgradeCode 均为 `{11409595-8169-536D-B99D-59B7831A5755}`。产品版本分别为 `1.10.0`、`1.11.0.2`、`1.11.1`。五个便携 ZIP 均包含 `CodexUsageOverlay.exe`、`CodexUsageUpdater.exe`、`claude-usage-bridge.exe`、`antigravity-usage-bridge.exe`、`README.md`、`README.en.md`，且各 EXE 的 PE machine 与下载架构一致。
-- 旧公开仓库的迁移基线 `6fc21e8` 的 x64、ARM64 Windows CI 均成功。新仓库基线 `9510086` 的两项 Windows CI 已发现，采样时仍在运行。 [旧仓库 Windows CI](https://github.com/SeptYagu/codex-usage-overlay/actions/runs/46322548718) · [新仓库 Windows CI](https://github.com/SeptYagu/quota-maestro/actions/runs/46324313353)
+- 旧公开仓库的迁移基线 `6fc21e8` 的 x64、ARM64 Windows CI 均成功。新仓库基线 `9510086` 的运行被后续提交取代而取消。 [旧仓库 Windows CI](https://github.com/SeptYagu/codex-usage-overlay/actions/runs/46322548718) · [新仓库 Windows CI](https://github.com/SeptYagu/quota-maestro/actions/runs/46324313353)
 
 ## 两跳安装验收
 
@@ -38,3 +38,18 @@
 4. 用 `用例 ID / 起始 tag / 通道 / 跳次` 命名证据并在矩阵补链接。打包夹具通过只覆盖标签、签名结构、架构与合并校验。真实安装、用户数据连续性和应用层的签名拒绝须另行取证。
 
 首次采样在 x64 Windows 开发主机完成，尚未配置可复原的独立 Windows 快照或 ARM64 环境。原生栏仍待验，分发门槛见[实施计划](implementation-plan.md)及[发布流程](../RELEASING.md)。
+
+## 桌面品牌与现有功能
+
+设置标题、更新通知和保护提示覆盖英语、简体中文、繁体中文、俄语。主窗和托盘等待状态使用 QuotaMaestro。初次运行按所选来源显示连接状态。Windows 安装列表、文件名、数据目录和桥接标识的兼容说明见[中文版使用指南](../README.md)和[英文版使用指南](../README.en.md)。
+
+| 来源 | 预测与额度 | 当前保护及可用证据 |
+| --- | --- | --- |
+| Codex | 5 小时消耗估算。每周显示剩余量、重置与历史。 | 已启用时向符合条件的活动会话发出协作式暂停请求。桌面桥接可确认请求已接受。模型是否停下需要进一步确认。保留当前会话的手动继续入口。 |
+| Claude Code | 额度来源报告有效的 5 小时记录时可估算。每周显示剩余量、重置与历史。 | 已安装并启用钩子时拦截下一条提示或工具调用。钩子报告实际拦截次数和时间。 |
+| Antigravity | 按所选有效池使用 5 小时记录；窗口显示取决于池报告的字段。 | 已安装并启用钩子时拦截下一次模型调用。钩子报告实际拦截次数和时间。 |
+| DSH Codex 订阅 | 同账号的有效 5 小时记录可用于估算。每周显示剩余量、重置与历史。 | 只为用户绑定的 DSH 会话请求暂停。适配层报告请求已接受。任务是否停止需要进一步确认。 |
+
+预测回放使用[消耗估算测试](../src-tauri/src/codex/burn_rate.rs)及[算法对照样本](../src-tauri/src/codex/burn_rate/shadow_tests.rs)，覆盖旧状态、样本过期或缺失、换号、跨窗口以及异常回退。[配置回放](../src-tauri/src/config.rs)核对旧配置反序列化和偏好保留。[保护状态测试](../src-tauri/src/pause_control/status.rs)核对过期读数与暂停请求回执。 [设置渲染](../src/components/SettingsView.test.tsx)与[通知文案测试](../src-tauri/src/commands/settings.rs)核对四种语言的标题及版本通知。原生窗口、托盘和通知中心留待独立 Windows 环境取证。
+
+本机 x64 通过前端构建、234 个前端测试、469 个 Rust 测试（5 个保持忽略）、16 个 DSH 适配层测试及 Windows 打包回归夹具。

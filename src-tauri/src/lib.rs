@@ -220,13 +220,7 @@ pub fn run() {
 
             // Set initial settings window title based on language
             if let Some(settings_win) = app.get_webview_window("settings") {
-                let title = match commands::resolve_locale(&initial_settings.language) {
-                    "zh-CN" => "设置",
-                    "zh-Hant" => "設定",
-                    "ru-RU" => "Настройки",
-                    _ => "Settings",
-                };
-                let _ = settings_win.set_title(title);
+                let _ = settings_win.set_title(commands::settings_window_title(&initial_settings.language));
                 webview_recovery::watch(&settings_win);
             }
 

@@ -55,6 +55,18 @@ async function mount(overrides: Partial<OverlaySettings> = {}) {
 }
 
 describe('settings tabs', () => {
+  it.each([
+    ['en-US', 'QuotaMaestro Settings'],
+    ['zh-CN', 'QuotaMaestro · 额度指挥家设置'],
+    ['zh-Hant', 'QuotaMaestro · 額度指揮家設定'],
+    ['ru-RU', 'Настройки QuotaMaestro'],
+  ])('uses the localized QuotaMaestro title for %s', async (language, title) => {
+    await i18n.changeLanguage(language);
+    const view = await mount({ language });
+    expect(view.getByRole('heading', { name: title })).toBeTruthy();
+    expect(tauri.setTitle).toHaveBeenLastCalledWith(title);
+  });
+
   it('offers Russian in settings and presents the localized settings after selection', async () => {
     const view = await mount();
     fireEvent.change(view.getByRole('combobox', { name: 'Language' }), { target: { value: 'ru-RU' } });
