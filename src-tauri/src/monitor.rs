@@ -55,6 +55,8 @@ pub struct Snapshot {
     pub health: String,
     pub error: Option<String>,
     pub usage: Option<SnapshotUsage>,
+    /// Claude Code's terminal login needs the person (Claude live reading).
+    pub sign_in: Option<crate::claude::live::SignInAlert>,
 }
 
 fn runtime(
@@ -366,8 +368,12 @@ async fn build_snapshot_locked(state: &ProviderRuntime) -> Option<Snapshot> {
         now.saturating_sub(u.fetched_at)
             > (settings.preference(state.provider).refresh_interval_seconds as i64 * 2).max(120)
     });
+    let sign_in = state.claude_sign_in(&settings);
     let health = if !enabled {
         "disabled"
+    } else if sign_in.is_some_and(|alert| alert.kind == crate::claude::live::SignInKind::Expired) {
+        // The stored reading still shows, but no new one comes until /login.
+        "signInExpired"
     } else if !available && (phase == "error" || phase == "idle") {
         "needsSetup"
     } else if phase == "error" {
@@ -395,6 +401,7 @@ async fn build_snapshot_locked(state: &ProviderRuntime) -> Option<Snapshot> {
         health: health.into(),
         error: error.or(last_error),
         usage: usage.map(|usage| snapshot_usage(state, &settings, usage)),
+        sign_in,
     })
 }
 

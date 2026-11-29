@@ -430,6 +430,7 @@ pub async fn claude_connection_status(state: State<'_, Arc<AppState>>) -> Result
     let failure = live_failure.or_else(|| runtime.reader.lock().unwrap_or_else(|p| p.into_inner()).failure.clone());
     status.read_failure = failure.as_ref().map(|f| f.kind);
     status.read_http_status = failure.and_then(|f| f.http_status);
+    status.sign_in = runtime.claude_sign_in(&settings);
     Ok(status)
 }
 

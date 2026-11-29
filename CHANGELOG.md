@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **An expired Claude Code sign-in no longer looks like a current reading.** With Claude live reading on, Claude Code's terminal sign-in stops renewing at the end date the server sets at sign-in (`refreshTokenExpiresAt`), and only `/login` fixes it. The overlay used to keep showing the last stored reading without saying why it stopped updating, and kept starting Claude Code every ten minutes to renew a login that could not renew. Now:
+  - The overlay badges and dims the last reading, and its tooltip says to run `/login` in a terminal. The docked pill shows the badge too.
+  - The tray tooltip reads "Claude | Sign-in expired — run /login".
+  - A Windows notification appears once when the sign-in expires, and once about three days before the end date. Neither repeats on later reads or restarts.
+  - Settings → Claude says the sign-in expired, with its end date when one is recorded, and warns ahead of it. The monitoring status reads "Claude Code sign-in expired" instead of "Showing an older reading".
+  - Claude Code is no longer started to renew a login past its end date.
+
 ## [1.11.0-preview.2] - 2026-11-27
 
 ### Changed

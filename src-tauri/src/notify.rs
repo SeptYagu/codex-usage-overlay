@@ -412,6 +412,87 @@ fn show_default_notification(app: &AppHandle, title: &str, body: &str) -> Result
         .map_err(|error| error.to_string())
 }
 
+/// Which Claude sign-in alerts were already announced, kept across restarts so
+/// each sign-in is announced once, not on every read or start.
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub(crate) struct SignInNotices {
+    /// The current expired login was announced; cleared once a read succeeds.
+    expired: bool,
+    /// The renewal end date whose advance warning was shown.
+    expiring_for: Option<i64>,
+}
+
+const SIGN_IN_NOTICES_FILE: &str = "claude-sign-in-notices.json";
+
+/// The alert to announce now, if any, recording it in `sent`.
+pub(crate) fn sign_in_notice(sent: &mut SignInNotices, alert: Option<crate::claude::live::SignInAlert>) -> Option<crate::claude::live::SignInAlert> {
+    use crate::claude::live::SignInKind;
+    match alert {
+        Some(alert) if alert.kind == SignInKind::Expired => (!std::mem::replace(&mut sent.expired, true)).then_some(alert),
+        Some(alert) => {
+            sent.expired = false;
+            (sent.expiring_for != alert.expires_at).then(|| { sent.expiring_for = alert.expires_at; alert })
+        }
+        None => {
+            sent.expired = false;
+            None
+        }
+    }
+}
+
+/// Shows a Windows notification when Claude Code's terminal login has expired
+/// or stops renewing within three days. Each is shown once per sign-in.
+pub async fn announce_claude_sign_in(app: &AppHandle, state: &ProviderRuntime) {
+    let settings = state.settings.lock().await.clone();
+    if !settings.claude_live_polling { return; }
+    let alert = state.claude_sign_in(&settings);
+    let path = state.config_manager.runtime_dir().join(SIGN_IN_NOTICES_FILE);
+    let before: SignInNotices = agent_bridge::read_json(&path).unwrap_or_default();
+    let mut sent = before.clone();
+    let notice = sign_in_notice(&mut sent, alert);
+    if sent == before { return; }
+    // Record first: a notice that cannot be recorded would repeat every read.
+    if let Err(error) = agent_bridge::write_json_atomic(&path, &sent) {
+        eprintln!("Could not record the Claude sign-in notice: {error}");
+        return;
+    }
+    if let Some(alert) = notice {
+        let (title, body) = sign_in_notification_copy(alert, &settings.language, |at| {
+            chrono::DateTime::from_timestamp(at, 0)
+                .map(|time| time.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string())
+                .unwrap_or_default()
+        });
+        if let Err(error) = show_default_notification(app, title, &body) {
+            eprintln!("Could not show the Claude sign-in notification: {error}");
+        }
+    }
+}
+
+pub(crate) fn sign_in_notification_copy(
+    alert: crate::claude::live::SignInAlert,
+    language: &str,
+    format_time: impl Fn(i64) -> String,
+) -> (&'static str, String) {
+    use crate::claude::live::SignInKind;
+    let locale = crate::commands::resolve_locale(language);
+    if alert.kind == SignInKind::Expired {
+        return match locale {
+            "zh-CN" => ("Claude — 登录已过期", "Claude Code 终端登录已过期。请在终端运行 claude 并输入 /login。在此之前，悬浮窗显示上次读数。".into()),
+            "zh-Hant" => ("Claude — 登入已過期", "Claude Code 終端登入已過期。請在終端機執行 claude 並輸入 /login。在此之前，懸浮窗顯示上次讀數。".into()),
+            "ru-RU" => ("Claude — вход истёк", "Вход Claude Code в терминале истёк. Запустите claude в терминале и введите /login. До этого оверлей показывает последние данные.".into()),
+            _ => ("Claude — sign-in expired", "Claude Code's terminal sign-in has expired. Run claude in a terminal and type /login. Until then the overlay shows the last reading.".into()),
+        };
+    }
+    let time = alert.expires_at.map(format_time).unwrap_or_default();
+    match locale {
+        "zh-CN" => ("Claude — 登录即将过期", format!("Claude Code 终端登录将于 {time} 停止续期。请在此之前在终端运行 /login，以保持实时读数。")),
+        "zh-Hant" => ("Claude — 登入即將過期", format!("Claude Code 終端登入將於 {time} 停止續期。請在此之前於終端機執行 /login，以保持即時讀數。")),
+        "ru-RU" => ("Claude — вход скоро истечёт", format!("Вход Claude Code в терминале перестанет продлеваться {time}. Выполните /login в терминале заранее, чтобы данные обновлялись.")),
+        _ => ("Claude — sign-in expires soon", format!("Claude Code's terminal sign-in stops renewing at {time}. Run /login in a terminal before then to keep live readings.")),
+    }
+}
+
 /// Announces a found update from the backend, so a check that finishes right
 /// at launch never depends on the overlay page having registered a listener.
 pub fn show_update_notification(app: &AppHandle, language: &str, version: &str, ready: bool) {
@@ -633,6 +714,41 @@ mod tests {
             credits_display: "—".into(), credits_balance: None, has_credits: false,
             fetched_at: at, antigravity_weekly: None, quota_pool: None, notification_five_hour: None,
         }
+    }
+
+    #[test]
+    fn each_sign_in_alert_is_announced_once_per_sign_in() {
+        use crate::claude::live::{SignInAlert, SignInKind};
+        let expired = Some(SignInAlert { kind: SignInKind::Expired, expires_at: None });
+        let expiring = |at| Some(SignInAlert { kind: SignInKind::Expiring, expires_at: Some(at) });
+        let mut sent = SignInNotices::default();
+        assert_eq!(sign_in_notice(&mut sent, expired), expired);
+        // Restarts and repeated failures stay silent until a read succeeds.
+        sent = serde_json::from_slice(&serde_json::to_vec(&sent).unwrap()).unwrap();
+        assert_eq!(sign_in_notice(&mut sent, expired), None);
+        assert_eq!(sign_in_notice(&mut sent, None), None);
+        assert!(!sent.expired);
+        assert_eq!(sign_in_notice(&mut sent, expired), expired);
+        // The advance warning is shown once per renewal end date.
+        assert_eq!(sign_in_notice(&mut sent, expiring(5_000)), expiring(5_000));
+        assert_eq!(sign_in_notice(&mut sent, expiring(5_000)), None);
+        assert_eq!(sign_in_notice(&mut sent, None), None);
+        assert_eq!(sign_in_notice(&mut sent, expiring(5_000)), None);
+        assert_eq!(sign_in_notice(&mut sent, expiring(9_000)), expiring(9_000));
+    }
+
+    #[test]
+    fn sign_in_notifications_say_what_to_run_in_every_language() {
+        use crate::claude::live::{SignInAlert, SignInKind};
+        let expired = SignInAlert { kind: SignInKind::Expired, expires_at: None };
+        let expiring = SignInAlert { kind: SignInKind::Expiring, expires_at: Some(7) };
+        for language in ["en-US", "zh-CN", "zh-Hant", "ru-RU"] {
+            let (title, body) = sign_in_notification_copy(expired, language, |_| unreachable!());
+            assert!(title.starts_with("Claude — ") && body.contains("/login"), "{language}");
+            let (title, body) = sign_in_notification_copy(expiring, language, |at| format!("<{at}>"));
+            assert!(title.starts_with("Claude — ") && body.contains("/login") && body.contains("<7>"), "{language}");
+        }
+        assert_eq!(sign_in_notification_copy(expired, "en-US", |_| String::new()).0, "Claude — sign-in expired");
     }
 
     #[test]

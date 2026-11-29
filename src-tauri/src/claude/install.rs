@@ -26,6 +26,8 @@ pub struct ClaudeConnectionStatus {
     /// The last failed Claude read while Claude is the active provider.
     pub read_failure: Option<crate::codex::reader::FailureKind>,
     pub read_http_status: Option<u16>,
+    /// Claude Code's terminal login needs the person (live reading only).
+    pub sign_in: Option<super::live::SignInAlert>,
 }
 
 /// Claude Code's user settings file, honoring `CLAUDE_CONFIG_DIR`.
@@ -68,6 +70,7 @@ pub fn status(settings_path: Option<&Path>, runtime_dir: &Path, bridge: Option<&
         last_blocked_at: guard.last_blocked_at,
         error,
         read_failure: None,
+        sign_in: None,
         read_http_status: None,
     }
 }

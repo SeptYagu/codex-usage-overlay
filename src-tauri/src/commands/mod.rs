@@ -94,6 +94,14 @@ impl std::ops::Deref for ProviderRuntime {
 }
 
 impl ProviderRuntime {
+    /// Claude's terminal-login alert. Only live reading uses that login, so
+    /// there is none while live reading or monitoring is off.
+    pub fn claude_sign_in(&self, settings: &OverlaySettings) -> Option<crate::claude::live::SignInAlert> {
+        (self.provider == Provider::Claude && settings.claude_live_polling && self.monitor_enabled.load(Ordering::Acquire))
+            .then(|| self.claude_live.lock().unwrap_or_else(|p| p.into_inner()).sign_in)
+            .flatten()
+    }
+
     pub(crate) fn new(
         services: Arc<AppServices>,
         config_manager: ConfigManager,

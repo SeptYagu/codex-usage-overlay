@@ -20,7 +20,11 @@ impl UsageSource for AppHandle {
         let generation = state.source_generation.load(Ordering::Acquire);
         let settings = state.settings.lock().await.clone();
         match state.provider {
-            Provider::Claude => return read_claude_usage(state, generation).await,
+            Provider::Claude => {
+                let result = read_claude_usage(state, generation).await;
+                crate::notify::announce_claude_sign_in(self, state).await;
+                return result;
+            }
             Provider::Antigravity => return read_antigravity_usage(state, &settings, generation).await,
             Provider::Dsh => return read_dsh_usage(state, &settings, generation).await,
             Provider::Codex => {}
@@ -231,14 +235,26 @@ async fn read_claude_live(state: &ProviderRuntime, now: i64) -> Result<crate::cl
         LiveStep::Request => {}
     }
     let mut result = live::fetch(now).await;
+    let credentials = live::credentials_path();
+    let login = || credentials.as_deref().and_then(live::stored_login);
+    let mut renewal_failed = false;
     if let Err(failure) = &result {
-        let renew = state.claude_live.lock().unwrap_or_else(|p| p.into_inner())
+        // Past the login's renewal end date only `/login` helps, so Claude
+        // Code is not started every ten minutes for nothing.
+        let renew = live::renewable(login(), now) && state.claude_live.lock().unwrap_or_else(|p| p.into_inner())
             .take_renewal(std::time::Instant::now(), failure);
-        if renew && live::renew_login().await {
-            result = live::fetch(reader::unix_now()).await;
+        if renew {
+            if live::renew_login().await {
+                result = live::fetch(reader::unix_now()).await;
+            }
+            renewal_failed = result.is_err();
         }
     }
-    state.claude_live.lock().unwrap_or_else(|p| p.into_inner()).record(std::time::Instant::now(), &result);
+    {
+        let mut live_state = state.claude_live.lock().unwrap_or_else(|p| p.into_inner());
+        live_state.sign_in = live::sign_in_alert(live_state.sign_in, result.as_ref().err(), login(), renewal_failed, reader::unix_now());
+        live_state.record(std::time::Instant::now(), &result);
+    }
     let snapshot = result?;
     let dir = state.config_manager.runtime_dir();
     let mut stored = snapshot.clone();

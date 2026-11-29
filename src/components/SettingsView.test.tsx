@@ -224,3 +224,48 @@ describe('usage history settings', () => {
     expect(view.onPatchSettings).toHaveBeenCalledWith({ historyRetention: '3m' });
   });
 });
+
+describe('Claude Code sign-in', () => {
+  const claudeStatus = (signIn: { kind: 'expired' | 'expiring'; expiresAt: number | null } | null, readFailure: string | null) => ({
+    statusLine: true, hooks: true, bridgeAvailable: true, settingsPath: 'C:/Users/me/.claude/settings.json',
+    snapshotCapturedAt: 1_800_000_000, claudeVersion: '2.1.316', blockedCount: 0, lastBlockedAt: null, error: null,
+    readFailure, readHttpStatus: null, signIn,
+  });
+  const mountWith = async (signIn: { kind: 'expired' | 'expiring'; expiresAt: number | null } | null, readFailure: string | null) => {
+    tauri.invoke.mockImplementation(async (command: string) => {
+      if (command === 'get_notification_status') return 'enabled';
+      if (command === 'claude_connection_status') return claudeStatus(signIn, readFailure);
+      if (command === 'get_monitor_snapshots') return [{ provider: 'claude', sourceKey: 'claude', sourceGeneration: 0, revision: 1,
+        monitorEnabled: true, available: true, health: signIn?.kind === 'expired' ? 'signInExpired' : 'current', error: null, usage: null, signIn }];
+      return null;
+    });
+    const view = await mount({ claudeLivePolling: true });
+    const panel = view.panel('claude');
+    await act(async () => {});
+    return panel;
+  };
+
+  it('says the login expired and to run /login, with its end date when recorded', async () => {
+    const at = 1_800_000_000;
+    const panel = await mountWith({ kind: 'expired', expiresAt: at }, 'authentication');
+    expect(panel.getByText('Claude Code sign-in expired; run /login in a terminal. The last reading is retained')).toBeTruthy();
+    expect(panel.getByRole('alert').textContent).toBe(`Claude Code's terminal sign-in expired at ${new Date(at * 1000).toLocaleString()} and can no longer renew. Run claude in a terminal and type /login. Until then the overlay keeps the last stored reading.`);
+  });
+
+  it('names a refused login without a date', async () => {
+    const panel = await mountWith({ kind: 'expired', expiresAt: null }, 'authentication');
+    expect(panel.getByRole('alert').textContent).toContain("Claude Code's terminal sign-in can no longer renew.");
+  });
+
+  it('warns ahead of the end date while reads still succeed', async () => {
+    const at = 1_800_100_000;
+    const panel = await mountWith({ kind: 'expiring', expiresAt: at }, null);
+    expect(panel.getByText('Quota is up to date')).toBeTruthy();
+    expect(panel.getByRole('alert').textContent).toBe(`Claude Code's terminal sign-in stops renewing at ${new Date(at * 1000).toLocaleString()}. Run /login in a terminal before then to keep live readings.`);
+  });
+
+  it('keeps the setup message when no login is stored', async () => {
+    const panel = await mountWith(null, 'authentication');
+    expect(panel.getByRole('alert').textContent).toContain('No usable terminal login.');
+  });
+});

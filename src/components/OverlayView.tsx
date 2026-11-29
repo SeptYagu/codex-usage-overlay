@@ -84,6 +84,18 @@ export const OverlayView: React.FC<OverlayViewProps> = ({ settings, provider, us
   );
   const logoHint = nextProvider ? t('switchProviderHint', { current: providerLabel(activeProvider), next: providerLabel(nextProvider) })
     : t('singleProviderHint', { current: providerLabel(activeProvider) });
+  // An expired Claude Code login keeps the last reading on screen, dimmed and
+  // badged, so it is not mistaken for a current one.
+  const signIn = monitors[activeProvider]?.signIn ?? null;
+  const signInExpired = signIn?.kind === 'expired';
+  const readingTime = usage ? new Date(usage.fetchedAt * 1000).toLocaleTimeString() : '—';
+  const surfaceTitle = signInExpired
+    ? `${providerLabel(activeProvider)} · ${t('signInExpiredTooltip', { time: readingTime })}`
+    : `${providerLabel(activeProvider)} · ${usage ? t('tooltipUpdated', { time: readingTime }) : t('loadingTooltip')}`
+      + (signIn?.kind === 'expiring' && signIn.expiresAt
+        ? ` ${t('signInExpiringTooltip', { time: new Date(signIn.expiresAt * 1000).toLocaleString() })}` : '');
+  const attentionBadge = signInExpired
+    ? <span role="img" aria-label={t('signInExpiredBadge')} className="overlay-attention">!</span> : null;
 
   const interaction=(reason:'hover'|'focus',active:boolean)=>{void invoke('set_display_interaction',{reason,active}).catch(()=>{});};
   useEffect(()=>{
@@ -267,6 +279,8 @@ export const OverlayView: React.FC<OverlayViewProps> = ({ settings, provider, us
           ref={rootRef}
           className="overlay-surface overlay-pill-host"
           data-dock-edge={edge}
+          data-attention={signInExpired ? 'sign-in' : undefined}
+          title={signInExpired ? surfaceTitle : undefined}
           role="group"
           aria-label={visibleQuotas.map((quota) => quota.key === 'five' ? t('fiveHourLabel') : t('weeklyLabel')).join(' / ')}
           onMouseEnter={handleMouseEnter}
@@ -310,6 +324,7 @@ export const OverlayView: React.FC<OverlayViewProps> = ({ settings, provider, us
               );
             })}
           </div>
+          {attentionBadge}
         </div>
       </div>
     );
@@ -327,7 +342,8 @@ export const OverlayView: React.FC<OverlayViewProps> = ({ settings, provider, us
         onMouseLeave={handleMouseLeave}
         onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); }}
         onContextMenu={handleContextMenu}
-        title={`${providerLabel(activeProvider)} · ${usage ? t('tooltipUpdated', { time: new Date(usage.fetchedAt * 1000).toLocaleTimeString() }) : t('loadingTooltip')}`}
+        data-attention={signInExpired ? 'sign-in' : undefined}
+        title={surfaceTitle}
         style={{
           '--overlay-alpha': (100 - settings.backgroundTransparencyPercent) / 100,
           transform: `scale(${scale / dprComp})`,
@@ -353,6 +369,7 @@ export const OverlayView: React.FC<OverlayViewProps> = ({ settings, provider, us
           </>
         )}
         <CapsuleReadings settings={settings} provider={activeProvider} usage={usage} isLoading={isLoading} />
+        {attentionBadge}
       </div>
     </div>
   );

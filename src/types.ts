@@ -90,9 +90,18 @@ export interface MonitorSnapshot {
   revision: number;
   monitorEnabled: boolean;
   available: boolean;
-  health: 'disabled' | 'checking' | 'current' | 'stale' | 'failed' | 'needsSetup';
+  health: 'disabled' | 'checking' | 'current' | 'stale' | 'failed' | 'needsSetup' | 'signInExpired';
   error: string | null;
   usage: CodexUsage | null;
+  /** Claude Code's terminal login needs the person (Claude live reading). */
+  signIn?: SignInAlert | null;
+}
+
+/** `expiresAt` is when the login stops (expiring) or stopped (expired)
+ * renewing, Unix seconds; a login the server refused has none. */
+export interface SignInAlert {
+  kind: 'expired' | 'expiring';
+  expiresAt: number | null;
 }
 
 export interface OverlaySettings {
@@ -278,6 +287,7 @@ export interface ClaudeConnectionStatus {
   error: string | null;
   readFailure: string | null;
   readHttpStatus: number | null;
+  signIn?: SignInAlert | null;
 }
 
 export interface AntigravityConnectionStatus {

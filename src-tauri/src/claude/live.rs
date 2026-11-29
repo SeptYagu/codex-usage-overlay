@@ -28,11 +28,96 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 pub type LiveStep = crate::live_poll::LiveStep<Snapshot>;
 
+/// Claude Code shows its own "sign-in expires" notice this long before the
+/// login stops renewing; the overlay warns over the same span.
+pub const EXPIRY_WARNING_SECS: i64 = 3 * 24 * 60 * 60;
+
 /// What live reading remembers between polls, including login renewal backoff.
 #[derive(Debug, Default)]
 pub struct LiveState {
     poll: crate::live_poll::LiveState<Snapshot>,
     last_renewal: Option<Instant>,
+    /// The terminal login needs the person, as of the last live read.
+    pub sign_in: Option<SignInAlert>,
+}
+
+/// Claude Code's terminal login needs the person: it can no longer be renewed,
+/// or it stops renewing within [`EXPIRY_WARNING_SECS`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SignInAlert {
+    pub kind: SignInKind,
+    /// When the login stops renewing (expiring) or stopped (expired), Unix
+    /// seconds. An expired login the server refused has no recorded time.
+    pub expires_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SignInKind {
+    Expired,
+    Expiring,
+}
+
+/// What the credentials file says about the stored login, without its tokens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StoredLogin {
+    /// `refreshTokenExpiresAt`: the login stops renewing then. The server sets
+    /// it at sign-in and refreshing the access token does not move it.
+    pub refresh_expires_at: Option<i64>,
+}
+
+/// The stored subscription login, if Claude Code has one.
+pub fn stored_login(path: &Path) -> Option<StoredLogin> {
+    let raw = std::fs::read_to_string(path).ok()?;
+    let credentials: Value = serde_json::from_str(&raw).ok()?;
+    let oauth = credentials.get("claudeAiOauth")?;
+    let present = |key: &str| oauth.get(key).and_then(Value::as_str).is_some_and(|v| !v.trim().is_empty());
+    if !present("accessToken") && !present("refreshToken") {
+        return None;
+    }
+    let refresh_expires_at = oauth
+        .get("refreshTokenExpiresAt")
+        .and_then(Value::as_i64)
+        .filter(|&at| at > 0)
+        .map(|at| if at > 100_000_000_000 { at / 1000 } else { at });
+    Some(StoredLogin { refresh_expires_at })
+}
+
+/// Whether running Claude Code could renew the stored login. Past its
+/// `refreshTokenExpiresAt` only a new `/login` helps.
+pub fn renewable(login: Option<StoredLogin>, now: i64) -> bool {
+    login.is_some_and(|login| login.refresh_expires_at.is_none_or(|at| at > now))
+}
+
+/// The sign-in alert after a live read. `failure` is the read's failure, if
+/// any; `renewal_failed` means a renewal ran and the read still failed.
+pub fn sign_in_alert(
+    previous: Option<SignInAlert>,
+    failure: Option<&ReadFailure>,
+    login: Option<StoredLogin>,
+    renewal_failed: bool,
+    now: i64,
+) -> Option<SignInAlert> {
+    let expires_at = login.and_then(|login| login.refresh_expires_at);
+    match failure {
+        None => expires_at
+            .filter(|&at| at > now && at - now <= EXPIRY_WARNING_SECS)
+            .map(|at| SignInAlert { kind: SignInKind::Expiring, expires_at: Some(at) }),
+        // No stored login at all is setup, not an expired sign-in.
+        Some(failure) if failure.kind == FailureKind::Authentication && login.is_some() => {
+            let past = expires_at.is_some_and(|at| at <= now);
+            let was_expired = previous.is_some_and(|alert| alert.kind == SignInKind::Expired);
+            if past || renewal_failed || was_expired {
+                Some(SignInAlert { kind: SignInKind::Expired, expires_at: expires_at.filter(|&at| at <= now) })
+            } else {
+                previous
+            }
+        }
+        Some(failure) if failure.kind == FailureKind::Authentication => None,
+        // A network or server failure says nothing new about the login.
+        Some(_) => previous,
+    }
 }
 
 impl std::ops::Deref for LiveState {
@@ -319,6 +404,54 @@ mod tests {
         assert!(state.failure.is_some());
         state.record(later + Duration::from_secs(300), &Ok(snapshot(12.0)));
         assert!(state.failure.is_none());
+    }
+
+    #[test]
+    fn the_stored_login_reports_when_it_stops_renewing() {
+        let ms = credentials("login-ms", &format!(r#"{{"claudeAiOauth":{{"accessToken":"a","refreshToken":"r","refreshTokenExpiresAt":{}}}}}"#, (NOW + 60) * 1000));
+        assert_eq!(stored_login(&ms), Some(StoredLogin { refresh_expires_at: Some(NOW + 60) }));
+        let unrecorded = credentials("login-none", r#"{"claudeAiOauth":{"accessToken":"a","refreshToken":"r"}}"#);
+        assert_eq!(stored_login(&unrecorded), Some(StoredLogin { refresh_expires_at: None }));
+        let signed_out = credentials("login-out", r#"{"claudeAiOauth":{"accessToken":"","refreshToken":""}}"#);
+        assert_eq!(stored_login(&signed_out), None);
+        let api_key = credentials("login-key", r#"{"primaryApiKey":"k"}"#);
+        assert_eq!(stored_login(&api_key), None);
+
+        assert!(renewable(stored_login(&ms), NOW));
+        assert!(!renewable(stored_login(&ms), NOW + 60));
+        assert!(renewable(stored_login(&unrecorded), NOW));
+        assert!(!renewable(None, NOW));
+        for path in [ms, unrecorded, signed_out, api_key] {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+
+    #[test]
+    fn a_login_that_cannot_be_renewed_is_reported_until_a_read_succeeds() {
+        let auth = sign_in_required(ReadStage::Quota);
+        let network = ReadFailure::new(ReadStage::Quota, FailureKind::Transport);
+        let login = |at: Option<i64>| Some(StoredLogin { refresh_expires_at: at });
+        let expired = |at| Some(SignInAlert { kind: SignInKind::Expired, expires_at: at });
+        let expiring = |at| Some(SignInAlert { kind: SignInKind::Expiring, expires_at: Some(at) });
+
+        // Past its renewal end date the login is expired without a renewal.
+        assert_eq!(sign_in_alert(None, Some(&auth), login(Some(NOW - 5)), false, NOW), expired(Some(NOW - 5)));
+        // A refused login is expired once renewal has failed, with no date.
+        assert_eq!(sign_in_alert(None, Some(&auth), login(Some(NOW + 999)), false, NOW), None);
+        assert_eq!(sign_in_alert(None, Some(&auth), login(Some(NOW + 999)), true, NOW), expired(None));
+        // Between renewal attempts the alert stays, and a network failure keeps it.
+        assert_eq!(sign_in_alert(expired(None), Some(&auth), login(None), false, NOW), expired(None));
+        assert_eq!(sign_in_alert(expired(None), Some(&network), login(None), false, NOW), expired(None));
+        // Without any stored login it is setup, not an expired sign-in.
+        assert_eq!(sign_in_alert(expired(None), Some(&auth), None, true, NOW), None);
+
+        // A successful read clears it, and warns within three days of the end.
+        assert_eq!(sign_in_alert(expired(None), None, login(Some(NOW + 30 * 86_400)), false, NOW), None);
+        assert_eq!(sign_in_alert(None, None, login(Some(NOW + EXPIRY_WARNING_SECS)), false, NOW), expiring(NOW + EXPIRY_WARNING_SECS));
+        assert_eq!(sign_in_alert(None, None, login(Some(NOW + EXPIRY_WARNING_SECS + 1)), false, NOW), None);
+        assert_eq!(sign_in_alert(None, None, login(None), false, NOW), None);
+        // An expiring warning survives a failed renewal check until it is decided.
+        assert_eq!(sign_in_alert(expiring(NOW + 60), Some(&auth), login(Some(NOW + 60)), false, NOW), expiring(NOW + 60));
     }
 
     #[test]

@@ -603,3 +603,46 @@ it('renders the colourful Gemini four-pointed star logo with unique mask and fil
   expect(maskedGroups[0].getAttribute('mask')).toBe(`url(#${maskIds[0]})`);
   expect(maskedGroups[1].getAttribute('mask')).toBe(`url(#${maskIds[1]})`);
 });
+
+describe('Claude Code sign-in', () => {
+  const claudeMonitor = (signIn: { kind: 'expired' | 'expiring'; expiresAt: number | null } | null) => ({
+    claude: { provider: 'claude' as const, sourceKey: 'claude', sourceGeneration: 0, revision: 1, monitorEnabled: true,
+      available: true, health: signIn?.kind === 'expired' ? 'signInExpired' as const : 'current' as const, error: null, usage: null, signIn },
+  });
+  const settings = { ...DEFAULT_SETTINGS, provider: 'claude' as const, language: 'en-US' };
+
+  it('badges and dims an expired login and says to run /login', async () => {
+    const view = render(<OverlayView settings={settings} usage={usage} isLoading={false} monitors={claudeMonitor({ kind: 'expired', expiresAt: null })} />);
+    await act(async () => {});
+    const capsule = view.container.querySelector('.overlay-capsule')!;
+    expect(capsule.getAttribute('data-attention')).toBe('sign-in');
+    expect(screen.getByRole('img', { name: 'Claude Code sign-in expired' })).toBeTruthy();
+    expect(capsule.getAttribute('title')).toBe(`Claude · Claude Code sign-in expired — run /login in a terminal. Showing the reading from ${new Date(now * 1000).toLocaleTimeString()}. Hold Left-Click to drag; Right-Click for menu.`);
+    // The last reading stays on screen.
+    expect(view.getByText('69%')).toBeTruthy();
+  });
+
+  it('badges the docked pill too', async () => {
+    const view = render(<OverlayView settings={settings} usage={usage} isLoading={false} dockState={{ docked: true, expanded: false, edge: 'left', hidden: false }}
+      monitors={claudeMonitor({ kind: 'expired', expiresAt: now - 60 })} />);
+    await act(async () => {});
+    expect(view.container.querySelector('.overlay-pill-host')!.getAttribute('data-attention')).toBe('sign-in');
+    expect(screen.getByRole('img', { name: 'Claude Code sign-in expired' })).toBeTruthy();
+  });
+
+  it('warns about an upcoming expiry only in the tooltip', async () => {
+    const view = render(<OverlayView settings={settings} usage={usage} isLoading={false} monitors={claudeMonitor({ kind: 'expiring', expiresAt: now + 86_400 })} />);
+    await act(async () => {});
+    const capsule = view.container.querySelector('.overlay-capsule')!;
+    expect(capsule.hasAttribute('data-attention')).toBe(false);
+    expect(screen.queryByRole('img', { name: 'Claude Code sign-in expired' })).toBeNull();
+    expect(capsule.getAttribute('title')).toContain(`Claude Code sign-in stops renewing at ${new Date((now + 86_400) * 1000).toLocaleString()}; run /login in a terminal before then.`);
+  });
+
+  it('shows nothing for a current login', async () => {
+    const view = render(<OverlayView settings={settings} usage={usage} isLoading={false} monitors={claudeMonitor(null)} />);
+    await act(async () => {});
+    expect(view.container.querySelector('.overlay-capsule')!.hasAttribute('data-attention')).toBe(false);
+    expect(view.container.querySelector('.overlay-attention')).toBeNull();
+  });
+});

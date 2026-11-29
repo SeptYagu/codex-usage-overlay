@@ -228,7 +228,21 @@ pub fn tray_presentation(
 pub fn runtime_presentation(state:&crate::commands::ProviderRuntime,settings:&OverlaySettings,usage:Option<&CodexUsage>,status:TrayReadStatus)->TrayPresentation {
     let mut frame=tray_presentation(settings,usage,status);
     if state.carousel_enabled.load(Ordering::Acquire)&&settings.provider==crate::config::Provider::Codex&&!frame.tooltip.contains("Codex") {frame.tooltip=format!("Codex | {}",frame.tooltip);}
+    // The icon keeps the stored reading; the text says why it stopped updating.
+    if state.claude_sign_in(settings).is_some_and(|alert| alert.kind == crate::claude::live::SignInKind::Expired) {
+        frame.tooltip = sign_in_expired_tooltip(&settings.language).to_string();
+    }
     frame
+}
+
+/// The tray tooltip while Claude Code's terminal login has expired.
+pub(crate) fn sign_in_expired_tooltip(language: &str) -> &'static str {
+    match crate::commands::resolve_locale(language) {
+        "zh-CN" => "Claude | 登录已过期，请运行 /login",
+        "zh-Hant" => "Claude | 登入已過期，請執行 /login",
+        "ru-RU" => "Claude | Вход истёк — выполните /login",
+        _ => "Claude | Sign-in expired — run /login",
+    }
 }
 
 /// Lock settings first in every presentation entry point so refresh/settings
@@ -1249,6 +1263,15 @@ mod tests {
             assert_eq!(frame.tooltip, tooltip);
             let mode = if dual { TrayQuotaMode::FiveHourAndWeekly } else { TrayQuotaMode::WeeklyOnly };
             assert_eq!(frame.icon.rgba(), generate_quota_icon(mode, five, week).rgba());
+        }
+    }
+
+    #[test]
+    fn the_sign_in_tooltip_fits_the_tray_in_every_language() {
+        for language in ["en-US", "zh-CN", "zh-Hant", "ru-RU"] {
+            let tooltip = sign_in_expired_tooltip(language);
+            assert!(tooltip.starts_with("Claude | ") && tooltip.ends_with("/login"), "{language}");
+            assert!(tooltip.chars().count() <= 63, "{language}");
         }
     }
 
