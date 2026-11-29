@@ -4,6 +4,7 @@
 
 - Combines `v1.11.0-preview.1` and `v1.11.0-preview.2` (sidebar Settings window, the labeled Remaining / Used choice and history retention) with a fix that reports an expired Claude Code sign-in. With Claude live reading on, the overlay reads `refreshTokenExpiresAt` from the credentials file (never the tokens). It stops renewing past that date and shows the expiry on the overlay, in the tray tooltip, in a one-time notification and in Settings → Claude. App and MSI versions are aligned to `1.11.1`; [release notes](docs/releases/v1.11.1.md).
 - All CI steps pass locally. The sign-in warnings were checked in a browser preview, not with a real expired sign-in; the Settings layout has not been checked in an installed copy, and the ARM64 packages have not been installed on an ARM64 PC.
+- The [release workflow](https://github.com/SeptYagu/codex-usage-overlay/actions/runs/46214079238) published [v1.11.1](https://github.com/SeptYagu/codex-usage-overlay/releases/tag/v1.11.1) as the latest stable release with all 15 assets; the 7 `SHA256SUMS.txt` entries match the uploaded files, and `latest.json` (also served by the stable endpoint) lists all six signed x64 and ARM64 packages.
 
 ## v1.11.0-preview.2 source — 2026-11-27
 
