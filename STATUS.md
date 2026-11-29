@@ -1,5 +1,10 @@
 # Status
 
+## v1.11.1 stable source — 2026-11-28
+
+- Combines `v1.11.0-preview.1` and `v1.11.0-preview.2` (sidebar Settings window, the labeled Remaining / Used choice and history retention) with a fix that reports an expired Claude Code sign-in. With Claude live reading on, the overlay reads `refreshTokenExpiresAt` from the credentials file (never the tokens). It stops renewing past that date and shows the expiry on the overlay, in the tray tooltip, in a one-time notification and in Settings → Claude. App and MSI versions are aligned to `1.11.1`; [release notes](docs/releases/v1.11.1.md).
+- All CI steps pass locally. The sign-in warnings were checked in a browser preview, not with a real expired sign-in; the Settings layout has not been checked in an installed copy, and the ARM64 packages have not been installed on an ARM64 PC.
+
 ## v1.11.0-preview.2 source — 2026-11-27
 
 - Implements [the unified usage-history plan](docs/usage-history-unified-implementation-plan.md) stages one and two ([release notes](docs/releases/v1.11.0-preview.2.md)): a labeled Remaining / Used select in the History window, the same choice beside the history entry in Settings, and local disk retention choices of three months, six months, one year or all (the default for new and existing settings). The History window still views at most 90 days. App version `1.11.0-preview.2`, MSI version `1.11.0.2`.

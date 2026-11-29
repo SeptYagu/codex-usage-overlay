@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-11-28
+
+Stable release of the Settings window and usage history changes from `1.11.0-preview.1` and `1.11.0-preview.2`, plus the fix below. There was no separate `1.11.0` stable release.
+
 ### Fixed
 
 - **An expired Claude Code sign-in no longer looks like a current reading.** With Claude live reading on, Claude Code's terminal sign-in stops renewing at the end date the server sets at sign-in (`refreshTokenExpiresAt`), and only `/login` fixes it. The overlay used to keep showing the last stored reading without saying why it stopped updating, and kept starting Claude Code every ten minutes to renew a login that could not renew. Now:
