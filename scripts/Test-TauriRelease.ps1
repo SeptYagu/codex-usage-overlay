@@ -128,6 +128,9 @@ exit 0
     & $mergeScript -Tag v1.2.1 -InputDirectory @((Join-Path $fixtureRoot 'output-valid'), $armOutput) -OutputDirectory $mergedOutput | Out-Null
     $merged = Get-Content -LiteralPath (Join-Path $mergedOutput 'latest.json') -Raw | ConvertFrom-Json
     if (@($merged.platforms.PSObject.Properties).Count -ne 6 -or $merged.version -cne '1.2.1') { throw 'Merged manifest is incomplete' }
+    if (@($merged.platforms.PSObject.Properties.Value | Where-Object {
+        $_.url -cnotlike 'https://github.com/SeptYagu/quota-maestro/releases/download/v1.2.1/*'
+    }).Count -gt 0) { throw 'The destination manifest must point to the new repository' }
     if (@(Get-Content -LiteralPath (Join-Path $mergedOutput 'SHA256SUMS.txt')).Count -ne 6) { throw 'Merged checksums are incomplete' }
     if (@(Get-ChildItem -LiteralPath $mergedOutput -File).Count -ne 14) { throw 'Expected fourteen merged assets' }
     $failure = $null
@@ -138,7 +141,47 @@ exit 0
     try { & $mergeScript -Tag v1.2.2 -InputDirectory @($armOutput) -OutputDirectory (Join-Path $fixtureRoot 'output-wrong-tag') | Out-Null }
     catch { $failure = $_.Exception.Message }
     if (-not $failure -or -not $failure.Contains('does not match')) { throw "Merge accepted another version: $failure" }
+    $failure = $null
+    try { & $mergeScript -Tag v1.2.1 -InputDirectory @($armOutput) -OutputDirectory (Join-Path $fixtureRoot 'output-incomplete') | Out-Null }
+    catch { $failure = $_.Exception.Message }
+    if (-not $failure -or -not $failure.Contains('Expected all six Windows updater platforms')) {
+        throw "Merge accepted an incomplete set of Windows assets: $failure"
+    }
     Write-Output 'PASS: packaging merge'
+
+    # The bridge continues to be downloaded from the old repository even when
+    # its running updater checks the new repository.
+    $bridgeRepository = 'SeptYagu/codex-usage-overlay'
+    $bridgeParts = foreach ($arch in 'x64', 'arm64') {
+        $machine = @{ x64 = 0x8664; arm64 = 0xAA64 }[$arch]
+        Write-FixtureBinaries $machine
+        $part = Join-Path $fixtureRoot "output-bridge-$arch"
+        & $buildScript -Tag v1.2.1 -Arch $arch -ReleaseRepository $bridgeRepository -OutputDirectory $part | Out-Null
+        $part
+    }
+    $bridgeOutput = Join-Path $fixtureRoot 'output-bridge-merged'
+    & $mergeScript -Tag v1.2.1 -ReleaseRepository $bridgeRepository -InputDirectory $bridgeParts -OutputDirectory $bridgeOutput | Out-Null
+    $bridge = Get-Content -LiteralPath (Join-Path $bridgeOutput 'latest.json') -Raw | ConvertFrom-Json
+    if (@($bridge.platforms.PSObject.Properties.Value | Where-Object {
+        $_.url -cnotlike "https://github.com/$bridgeRepository/releases/download/v1.2.1/*"
+    }).Count -gt 0) { throw 'The bridge manifest must point to the original repository' }
+    $failure = $null
+    try {
+        & $mergeScript -Tag v1.2.1 -InputDirectory $bridgeParts -OutputDirectory (Join-Path $fixtureRoot 'output-wrong-repo') | Out-Null
+    } catch { $failure = $_.Exception.Message }
+    if (-not $failure -or -not $failure.Contains('Unexpected download URL')) {
+        throw "Merge accepted assets for the wrong repository: $failure"
+    }
+    $signaturePath = Join-Path $bridgeParts[0] 'codex-usage-overlay_1.2.1_x64-setup.exe.sig'
+    [IO.File]::WriteAllText($signaturePath, 'wrong signature')
+    $failure = $null
+    try {
+        & $mergeScript -Tag v1.2.1 -ReleaseRepository $bridgeRepository -InputDirectory $bridgeParts -OutputDirectory (Join-Path $fixtureRoot 'output-wrong-signature') | Out-Null
+    } catch { $failure = $_.Exception.Message }
+    if (-not $failure -or -not $failure.Contains('Manifest signature does not match')) {
+        throw "Merge accepted a signature different from the updater manifest: $failure"
+    }
+    Write-Output 'PASS: packaging release repository and signature agreement'
 } finally {
     $env:CODEX_PACKAGING_TEST_MODE = $originalMode
     # Delete only this newly-created fixture under the system temp root.

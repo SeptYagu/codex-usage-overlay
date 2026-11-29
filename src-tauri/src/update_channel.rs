@@ -9,8 +9,8 @@
 use serde::Deserialize;
 use std::time::Duration;
 
-const RELEASES_API: &str = "https://api.github.com/repos/SeptYagu/codex-usage-overlay/releases?per_page=30";
-const DOWNLOAD_PREFIX: &str = "https://github.com/SeptYagu/codex-usage-overlay/releases/download/";
+const RELEASES_API: &str = "https://api.github.com/repos/SeptYagu/quota-maestro/releases?per_page=30";
+const DOWNLOAD_PREFIX: &str = "https://github.com/SeptYagu/quota-maestro/releases/download/";
 const MANIFEST: &str = "latest.json";
 const TIMEOUT: Duration = Duration::from_secs(20);
 
@@ -38,10 +38,8 @@ pub fn newest_manifest_url(releases: &[Release]) -> Option<String> {
         .filter_map(|release| {
             let version = semver::Version::parse(release.tag_name.trim_start_matches('v')).ok()?;
             let manifest = release.assets.iter().find(|asset| asset.name == MANIFEST)?;
-            // Only manifests of this repository are ever handed to the updater.
-            manifest
-                .browser_download_url
-                .starts_with(DOWNLOAD_PREFIX)
+            // Only the manifest for this tag in the destination repository is trusted for discovery.
+            (manifest.browser_download_url == format!("{DOWNLOAD_PREFIX}{}/{MANIFEST}", release.tag_name))
                 .then(|| (version, manifest.browser_download_url.clone()))
         })
         .max_by(|a, b| a.0.cmp(&b.0))
@@ -114,16 +112,27 @@ mod tests {
 
     #[test]
     fn manifests_outside_this_repository_are_ignored() {
-        let releases = vec![release("v9.0.0", false, Some("https://example.com/latest.json"))];
+        let releases = vec![
+            release("v9.0.0", false, Some("https://example.com/latest.json")),
+            release("v1.11.2", false, Some("https://github.com/SeptYagu/codex-usage-overlay/releases/download/v1.11.2/latest.json")),
+            release("v1.11.3", false, Some("https://github.com/SeptYagu/quota-maestro/releases/download/v1.11.4/latest.json")),
+        ];
         assert_eq!(newest_manifest_url(&releases), None);
         assert_eq!(newest_manifest_url(&[]), None);
     }
 
     #[test]
     fn the_github_release_list_shape_deserializes() {
-        let raw = r#"[{"tag_name":"v1.5.0-preview","draft":false,"prerelease":true,
-            "assets":[{"name":"latest.json","browser_download_url":"https://github.com/SeptYagu/codex-usage-overlay/releases/download/v1.5.0-preview/latest.json","size":1}]}]"#;
+        let raw = r#"[{"tag_name":"v1.11.4-preview.1","draft":false,"prerelease":true,"assets":[{"name":"latest.json","browser_download_url":"https://github.com/SeptYagu/quota-maestro/releases/download/v1.11.4-preview.1/latest.json","size":1}]}]"#;
         let releases: Vec<Release> = serde_json::from_str(raw).unwrap();
-        assert!(newest_manifest_url(&releases).unwrap().ends_with("/v1.5.0-preview/latest.json"));
+        assert!(newest_manifest_url(&releases).unwrap().ends_with("/v1.11.4-preview.1/latest.json"));
+    }
+
+    #[test]
+    fn stable_and_preview_discovery_use_the_destination_repository() {
+        let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(config["plugins"]["updater"]["endpoints"],
+            serde_json::json!(["https://github.com/SeptYagu/quota-maestro/releases/latest/download/latest.json"]));
+        assert_eq!(RELEASES_API, "https://api.github.com/repos/SeptYagu/quota-maestro/releases?per_page=30");
     }
 }

@@ -23,6 +23,10 @@ git push origin v1.6.0-preview.1
 
 For a new release, the workflow uses `docs/releases/<tag>.md` as its release body when that file exists; otherwise it generates GitHub release notes. Keep preview limitations and migration changes in that file before pushing the tag.
 
+For the repository migration, create draft Releases for the original repository's bridge `v1.11.2` and the destination repository's first release `v1.11.3` before pushing the corresponding tags. The workflow only uploads to drafts for these two tags. Keep the bridge draft private while validating both signed release sets. Publish and verify the destination first, then use the bridge draft to cut over the original repository once the migration has been approved. See the [migration acceptance matrix](docs/migration-acceptance.md).
+
+`Build-TauriRelease.ps1` and `Merge-TauriRelease.ps1` use the publishing repository for asset URLs. GitHub Actions passes its own repository explicitly. For a local bridge packaging check, pass `-ReleaseRepository SeptYagu/codex-usage-overlay` to both scripts. The run-time stable and preview endpoints for the bridge are set to `SeptYagu/quota-maestro`.
+
 Expected assets for `v1.6.0-preview.1`:
 
 - `codex-usage-overlay_1.6.0-preview.1_x64-setup.exe` and its `.sig`

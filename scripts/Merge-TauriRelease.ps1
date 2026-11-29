@@ -3,7 +3,9 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$')][string]$Tag,
     # One Build-TauriRelease.ps1 output per architecture.
     [Parameter(Mandatory)][string[]]$InputDirectory,
-    [Parameter(Mandatory)][string]$OutputDirectory
+    [Parameter(Mandatory)][string]$OutputDirectory,
+    [ValidatePattern('^[A-Za-z0-9-]+/[A-Za-z0-9][A-Za-z0-9_.-]*$')]
+    [string]$ReleaseRepository = 'SeptYagu/quota-maestro'
 )
 
 # Combines the per-architecture release outputs into one set of assets with a
@@ -51,15 +53,26 @@ foreach ($directory in $InputDirectory) {
         }
     }
 }
-if ($platforms.Count -eq 0) { throw 'No updater platforms to publish.' }
+$expectedPlatforms = foreach ($arch in 'x86_64', 'aarch64') {
+    foreach ($kind in 'nsis', 'msi', 'portable') { "windows-$arch-$kind" }
+}
+if ($platforms.Count -ne $expectedPlatforms.Count -or
+    @($expectedPlatforms | Where-Object { -not $platforms.Contains($_) }).Count -gt 0) {
+    throw 'Expected all six Windows updater platforms.'
+}
 
-$releaseBaseUrl = "https://github.com/SeptYagu/codex-usage-overlay/releases/download/$Tag"
+$releaseBaseUrl = "https://github.com/$ReleaseRepository/releases/download/$Tag"
 foreach ($platform in $platforms.Keys) {
     $url = $platforms[$platform].url
-    if (-not $url.StartsWith("$releaseBaseUrl/")) { throw "Unexpected download URL for ${platform}: $url" }
+    if (-not $url.StartsWith("$releaseBaseUrl/", [StringComparison]::Ordinal)) { throw "Unexpected download URL for ${platform}: $url" }
     $name = $url.Substring($releaseBaseUrl.Length + 1)
     if (-not $checksums.Contains($name)) { throw "No checksum for $name" }
-    if (-not (Test-Path -LiteralPath (Join-Path $outputPath "$name.sig") -PathType Leaf)) { throw "Missing signature: $name.sig" }
+    $signaturePath = Join-Path $outputPath "$name.sig"
+    if (-not (Test-Path -LiteralPath $signaturePath -PathType Leaf)) { throw "Missing signature: $name.sig" }
+    $signature = (Get-Content -LiteralPath $signaturePath -Raw).Trim()
+    if ([string]::IsNullOrWhiteSpace($signature) -or $signature -cne $platforms[$platform].signature) {
+        throw "Manifest signature does not match $name.sig"
+    }
 }
 foreach ($name in $checksums.Keys) {
     $path = Join-Path $outputPath $name

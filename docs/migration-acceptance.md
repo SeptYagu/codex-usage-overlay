@@ -11,9 +11,9 @@
 | ARM64 首个正式版，用于跳版 | [`v1.10.1`](https://github.com/SeptYagu/codex-usage-overlay/releases/tag/v1.10.1) · `3536ff711f0f201a0f78b65259ef38338866b0ca` | 2026-11-27 01:09:40 | x64、ARM64 | [latest.json](https://github.com/SeptYagu/codex-usage-overlay/releases/download/v1.10.1/latest.json) | [SHA256SUMS.txt](https://github.com/SeptYagu/codex-usage-overlay/releases/download/v1.10.1/SHA256SUMS.txt) |
 
 - 旧仓库[正式通道入口](https://github.com/SeptYagu/codex-usage-overlay/releases/latest/download/latest.json)实际返回 `1.11.1`，与该 tag 的清单字段一致。旧仓库[预览通道入口](https://api.github.com/repos/SeptYagu/codex-usage-overlay/releases?per_page=30)也包含正式版，算法会优先选择语义版本更高的 `1.11.1`。用预览版启动一次正式通道、再启动一次含预览通道，可覆盖预览客户端跳到稳定桥接版的行为。新仓库此时无 Release。
-- `v1.11.1`、`v1.11.0-preview.2`、`v1.10.0` 的 15 个程序包已下载。每个包的文件长度、SHA-256、清单 URL 和 `.sig` 一致。用源码内置公钥校验了包内容和 Minisign 受信任注释，各更改 1 字节后均验签失败。三个 tag 和新仓库基线的 Minisign 公钥包一致，SHA-256 为 `b77f4aba4a91140e55d2ea953f41941b8236b18db882dc1d7613dd1ff8b33c81`，公钥 ID 为 `0CFA38F145C3FAF8`。三个 DSH 适配层包也通过发布 SHA-256 校验。
-- 用 Windows Installer 只读打开上述五份 MSI：产品名均为 `codex-usage-overlay`，UpgradeCode 均为 `{11409595-8169-536D-B99D-59B7831A5755}`。产品版本分别为 `1.10.0`、`1.11.0.2`、`1.11.1`。五个便携 ZIP 均包含 `CodexUsageOverlay.exe`、`CodexUsageUpdater.exe`、`claude-usage-bridge.exe`、`antigravity-usage-bridge.exe`、`README.md`、`README.en.md`，且各 EXE 的 PE machine 与下载架构一致。
-- 旧公开仓库的迁移基线 `6fc21e8` 的 x64、ARM64 Windows CI 均成功。新仓库基线 `9510086` 的运行被后续提交取代而取消。 [旧仓库 Windows CI](https://github.com/SeptYagu/codex-usage-overlay/actions/runs/46322548718) · [新仓库 Windows CI](https://github.com/SeptYagu/quota-maestro/actions/runs/46324313353)
+- `v1.11.1`、`v1.11.0-preview.2`、`v1.10.1`、`v1.10.0` 的 21 个程序包已下载。每个包的文件长度、SHA-256、清单 URL 和 `.sig` 一致。用源码内置公钥校验了包内容和 Minisign 受信任注释，各更改 1 字节后均验签失败。四个 tag 和新仓库基线的 Minisign 公钥包一致，SHA-256 为 `b77f4aba4a91140e55d2ea953f41941b8236b18db882dc1d7613dd1ff8b33c81`，公钥 ID 为 `0CFA38F145C3FAF8`。对应的四个 DSH 适配层包也通过发布 SHA-256 校验。
+- 用 Windows Installer 只读打开上述七份 MSI：产品名均为 `codex-usage-overlay`，UpgradeCode 均为 `{11409595-8169-536D-B99D-59B7831A5755}`。产品版本分别为 `1.10.0`、`1.10.1`、`1.11.0.2`、`1.11.1`。七个便携 ZIP 均包含 `CodexUsageOverlay.exe`、`CodexUsageUpdater.exe`、`claude-usage-bridge.exe`、`antigravity-usage-bridge.exe`、`README.md`、`README.en.md`，且各 EXE 的 PE machine 与下载架构一致。
+- 旧公开仓库的迁移基线 `6fc21e8` 与新仓库样本矩阵提交 `f0b7868` 的 x64、ARM64 Windows CI 均成功。新仓库基线 `9510086` 的运行被后续提交取代而取消。 [旧仓库 Windows CI](https://github.com/SeptYagu/codex-usage-overlay/actions/runs/46322548718) · [新仓库 Windows CI](https://github.com/SeptYagu/quota-maestro/actions/runs/46325121335)
 
 ## 两跳安装验收
 
@@ -28,7 +28,7 @@
 | A-M | ARM64 MSI | [1.11.1](https://github.com/SeptYagu/codex-usage-overlay/releases/download/v1.11.1/codex-usage-overlay_1.11.1_arm64_en-US.msi) | [1.11.0-preview.2](https://github.com/SeptYagu/codex-usage-overlay/releases/download/v1.11.0-preview.2/codex-usage-overlay_1.11.0-preview.2_arm64_en-US.msi) | 1.10.1 | 1.11.2 → 1.11.3 | 原生 ARM64、沿用 UpgradeCode，一条卸载项 | 旧包通过／打包夹具通过／待测 |
 | A-P | ARM64 便携 | [1.11.1](https://github.com/SeptYagu/codex-usage-overlay/releases/download/v1.11.1/CodexUsageOverlay-v1.11.1-Windows-arm64.zip) | [1.11.0-preview.2](https://github.com/SeptYagu/codex-usage-overlay/releases/download/v1.11.0-preview.2/CodexUsageOverlay-v1.11.0-preview.2-Windows-arm64.zip) | 1.10.1 | 1.11.2 → 1.11.3 | 原生 ARM64、原目录内由助手替换并启动 | 旧包通过／打包夹具通过／待测 |
 
-跳版包的精确下载地址与对应平台键见上表的 tag 清单。`v1.10.1` 的 ARM64 跳版包已确认公开列出，完整下载验签随原生跳版测试完成。
+跳版包的精确下载地址与对应平台键见上表的 tag 清单。`v1.10.0` 的 x64 和 `v1.10.1` 的 ARM64 跳版包已下载验签。
 
 ### 独立 Windows 环境与证据
 
@@ -52,4 +52,18 @@
 
 预测回放使用[消耗估算测试](../src-tauri/src/codex/burn_rate.rs)及[算法对照样本](../src-tauri/src/codex/burn_rate/shadow_tests.rs)，覆盖旧状态、样本过期或缺失、换号、跨窗口以及异常回退。[配置回放](../src-tauri/src/config.rs)核对旧配置反序列化和偏好保留。[保护状态测试](../src-tauri/src/pause_control/status.rs)核对过期读数与暂停请求回执。 [设置渲染](../src/components/SettingsView.test.tsx)与[通知文案测试](../src-tauri/src/commands/settings.rs)核对四种语言的标题及版本通知。原生窗口、托盘和通知中心留待独立 Windows 环境取证。
 
-本机 x64 通过前端构建、234 个前端测试、469 个 Rust 测试（5 个保持忽略）、16 个 DSH 适配层测试及 Windows 打包回归夹具。
+本机 x64 通过前端构建、234 个前端测试、469 个 Rust 测试（5 个保持忽略）、16 个 DSH 适配层测试、Claude 续期子进程回归及 Windows 打包回归夹具。
+
+## 桥接构建与放行顺序
+
+| 发布 | 发布仓库 | 应用版本 | 应用稳定和预览的检查仓库 | 清单内包的下载仓库 |
+| --- | --- | --- | --- | --- |
+| 桥接包 | `SeptYagu/codex-usage-overlay` | `1.11.2` | `SeptYagu/quota-maestro` | `SeptYagu/codex-usage-overlay` |
+| 后续首发 | `SeptYagu/quota-maestro` | `1.11.3` | `SeptYagu/quota-maestro` | `SeptYagu/quota-maestro` |
+
+本机两仓库的清单生成、完整六平台合并、签名文件和清单字段一致、错误仓库拒绝、运行时预览筛选与草稿发布保护均已通过回放。路径变更后 Rust 工作区 470 个测试通过，5 个测试保持忽略。正式和预览入口、签名公钥及安装身份需在两份签名发布包上再核对。代码、历史版本和安装数据处理见[实施计划](implementation-plan.md)。
+
+1. 在新仓库配置与内置公钥相匹配的 GitHub Actions 签名密钥。GitHub Secrets 元数据在本轮核查时显示旧仓库已配置 `TAURI_SIGNING_PRIVATE_KEY`，新仓库未配置。确认可用性以签名资产通过验签为准。密钥由有权的维护者从安全备份配置。若原密钥无法恢复，可评估[签名换键方案](product-renaming-plan.md)并单独验证桥接信任。
+2. 对两仓库各自的候选提交查看 x64、ARM64 Windows CI，确认通过后使用其完整 SHA 创建对应草稿及 tag。按 [RELEASING.md](../RELEASING.md) 构建，两边分别核对六个包、六个签名、合并清单、校验文件和 DSH 适配层。可先用隔离入口访问受保护的草稿资产，按矩阵演练。
+3. 先公开新仓库后续版本，复核其 `releases/latest`、预览 API、资产和签名。旧仓库的桥接草稿保持私有，待安装矩阵、生产影响和授权核对后，再把桥接版本标为旧仓库最新正式版。旧仓库长期保留桥接资产。
+4. 生产切换后检查新旧通道分别指到正确的 tag，补一次后续更新发现证据。发现数据或安装身份异常时暂停扩大分发，对已安装版本准备更高的修复版。

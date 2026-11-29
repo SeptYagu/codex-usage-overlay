@@ -13,8 +13,11 @@ on:
 permissions:
   contents: write
 
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -34,6 +37,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: refs/tags/${{ env.RELEASE_TAG }}
 
       - uses: actions/setup-node@v6
         with:
@@ -104,9 +108,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          $releaseTag = "${{ github.event.inputs.tag }}"
-          if (-not $releaseTag) { $releaseTag = $env:GITHUB_REF_NAME }
-          .\scripts\Build-TauriRelease.ps1 -Tag $releaseTag -Arch ${{ matrix.arch }} -OutputDirectory "$env:RUNNER_TEMP\codex-usage-release"
+          .\scripts\Build-TauriRelease.ps1 -Tag $env:RELEASE_TAG -Arch ${{ matrix.arch }} -ReleaseRepository $env:GITHUB_REPOSITORY -OutputDirectory "$env:RUNNER_TEMP\codex-usage-release"
           # The DSH companion is architecture-independent; one job packages it.
           if ('${{ matrix.arch }}' -eq 'x64') {
             .\scripts\Package-DshCompanion.ps1 -OutputDirectory "$env:RUNNER_TEMP\codex-usage-release"
@@ -127,6 +129,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: refs/tags/${{ env.RELEASE_TAG }}
 
       - uses: actions/download-artifact@v4
         with:
@@ -135,10 +138,8 @@ jobs:
       - name: Merge architectures
         shell: pwsh
         run: |
-          $releaseTag = "${{ github.event.inputs.tag }}"
-          if (-not $releaseTag) { $releaseTag = $env:GITHUB_REF_NAME }
           $parts = Join-Path $env:RUNNER_TEMP 'release-parts'
-          .\scripts\Merge-TauriRelease.ps1 -Tag $releaseTag `
+          .\scripts\Merge-TauriRelease.ps1 -Tag $env:RELEASE_TAG -ReleaseRepository $env:GITHUB_REPOSITORY `
             -InputDirectory @((Join-Path $parts 'release-x64'), (Join-Path $parts 'release-arm64')) `
             -OutputDirectory "$env:RUNNER_TEMP\codex-usage-release"
 
@@ -147,13 +148,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $releaseTag = "${{ github.event.inputs.tag }}"
-          if (-not $releaseTag) { $releaseTag = $env:GITHUB_REF_NAME }
+          $releaseTag = $env:RELEASE_TAG
           $releaseDirectory = Join-Path $env:RUNNER_TEMP 'codex-usage-release'
           $assets = @(Get-ChildItem -LiteralPath $releaseDirectory -File | ForEach-Object { $_.FullName })
           if ($assets.Count -lt 2) { throw 'Release assets are missing.' }
-          gh release view $releaseTag --json id 2>&1 | Out-Null
-          if ($LASTEXITCODE -eq 0) {
+          $existingRelease = gh release view $releaseTag --json isDraft 2>$null
+          $releaseExists = $LASTEXITCODE -eq 0
+          $migrationDraft = ($env:GITHUB_REPOSITORY -eq 'SeptYagu/codex-usage-overlay' -and $releaseTag -eq 'v1.11.2') -or
+            ($env:GITHUB_REPOSITORY -eq 'SeptYagu/quota-maestro' -and $releaseTag -eq 'v1.11.3')
+          if ($migrationDraft -and (-not $releaseExists -or -not ($existingRelease | ConvertFrom-Json).isDraft)) {
+            throw 'Create a draft release for this migration tag before uploading assets.'
+          }
+          if ($releaseExists) {
             gh release upload $releaseTag @assets --clobber
           } else {
             $previewArgs = @()

@@ -4,7 +4,10 @@ param(
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\output\tauri-release'),
     # The architecture the binaries were built for, natively on a runner of
     # that architecture, so they are always in target\release.
-    [ValidateSet('x64', 'arm64')][string]$Arch = 'x64'
+    [ValidateSet('x64', 'arm64')][string]$Arch = 'x64',
+    # The repository publishing the assets can differ from the app's updater destination.
+    [ValidatePattern('^[A-Za-z0-9-]+/[A-Za-z0-9][A-Za-z0-9_.-]*$')]
+    [string]$ReleaseRepository = 'SeptYagu/quota-maestro'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -120,10 +123,10 @@ $portableSignature = Read-TauriSignature "$zipPath.sig"
 $nsisSignature = Read-TauriSignature $installerSignature
 $windowsInstallerSignature = Read-TauriSignature $msiSignature
 
-$releaseBaseUrl = "https://github.com/SeptYagu/codex-usage-overlay/releases/download/$Tag"
+$releaseBaseUrl = "https://github.com/$ReleaseRepository/releases/download/$Tag"
 $manifest = [ordered]@{
     version = $version
-    notes = "Codex Usage Overlay $version"
+    notes = "QuotaMaestro $version"
     pub_date = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
     platforms = [ordered]@{
         "windows-$platformArch-nsis" = @{

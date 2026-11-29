@@ -73,7 +73,7 @@
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDBDRkEzOEYxNDVDM0ZBRjgKUldUNCtzTkY4VGo2RE93emx2Yy9kU290SnozUWNYL3YweURWSVNVbVBzVUdiNHhBcC80WEZycnQK",
       "requireSignedVersion": true,
       "endpoints": [
-        "https://github.com/SeptYagu/codex-usage-overlay/releases/latest/download/latest.json"
+        "https://github.com/SeptYagu/quota-maestro/releases/latest/download/latest.json"
       ]
     }
   }
