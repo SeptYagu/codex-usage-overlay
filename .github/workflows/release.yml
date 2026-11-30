@@ -135,6 +135,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/release-parts
 
+      - uses: dtolnay/rust-toolchain@stable
+
       - name: Merge architectures
         shell: pwsh
         run: |
@@ -142,6 +144,12 @@ jobs:
           .\scripts\Merge-TauriRelease.ps1 -Tag $env:RELEASE_TAG -ReleaseRepository $env:GITHUB_REPOSITORY `
             -InputDirectory @((Join-Path $parts 'release-x64'), (Join-Path $parts 'release-arm64')) `
             -OutputDirectory "$env:RUNNER_TEMP\codex-usage-release"
+
+      - name: Verify signed updater assets
+        shell: pwsh
+        run: |
+          cargo run --manifest-path src-tauri/Cargo.toml --locked -p release-verifier -- src-tauri/tauri.conf.json "$env:RUNNER_TEMP\codex-usage-release"
+          if ($LASTEXITCODE -ne 0) { throw 'Updater signature verification failed.' }
 
       - name: Publish GitHub Release
         shell: pwsh
