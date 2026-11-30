@@ -223,50 +223,45 @@ fn install_verified_bytes(
         return update.install(bytes).map_err(|error| error.to_string());
     }
 
-    use std::io::Cursor;
-    let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
-        .map_err(|error| format!("Invalid portable update archive: {error}"))?;
-    let mut executable = archive
-        .by_name("CodexUsageOverlay.exe")
-        .map_err(|error| format!("Portable update is missing the application: {error}"))?;
-    if executable.size() > 256 * 1024 * 1024 {
-        return Err("Portable update executable is too large".to_string());
-    }
-
     let current_exe = std::env::current_exe().map_err(|error| error.to_string())?;
     let directory = current_exe
         .parent()
         .ok_or_else(|| "Could not locate the portable application directory".to_string())?;
-    let staged_exe = directory.join("CodexUsageOverlay.exe.staged");
-    let helper = directory.join("CodexUsageUpdater.exe");
-    let mut staged_file = std::fs::File::create(&staged_exe).map_err(|error| error.to_string())?;
-    std::io::copy(&mut executable, &mut staged_file).map_err(|error| error.to_string())?;
-    drop(executable);
-    drop(staged_file);
-
-    let staged_helper = directory.join("CodexUsageUpdater.next.exe");
-    let mut helper_archive = archive.by_name("CodexUsageUpdater.exe")
-        .map_err(|error| format!("Portable update is missing the updater helper: {error}"))?;
-    if helper_archive.size() > 64 * 1024 * 1024 {
-        let _ = std::fs::remove_file(&staged_exe);
-        return Err("Portable update helper is too large".to_string());
+    let staging = directory.join(format!(".quota-maestro-update-{}", uuid::Uuid::new_v4().simple()));
+    std::fs::create_dir(&staging).map_err(|error| error.to_string())?;
+    if let Err(error) = start_portable_update(bytes, &current_exe, directory, &staging, exiting) {
+        let _ = std::fs::remove_dir_all(&staging);
+        return Err(error);
     }
-    let mut helper_file = std::fs::File::create(&staged_helper).map_err(|error| error.to_string())?;
-    std::io::copy(&mut helper_archive, &mut helper_file).map_err(|error| error.to_string())?;
-    drop(helper_file);
-    drop(helper_archive);
-    // Archives before a bridge was added omit that helper; a busy bridge
-    // keeps the current binary and the update continues.
-    replace_optional_bridge(&mut archive, directory, crate::claude::install::BRIDGE_EXE);
-    replace_optional_bridge(&mut archive, directory, crate::antigravity::install::BRIDGE_EXE);
+    if !exiting {
+        app.exit(0);
+    }
+    Ok(())
+}
+
+const PORTABLE_APP: &str = "CodexUsageOverlay.exe";
+const PORTABLE_HELPER: &str = "CodexUsageUpdater.exe";
+const MAX_HELPER_BYTES: u64 = 64 * 1024 * 1024;
+
+fn start_portable_update(
+    bytes: &[u8],
+    current_exe: &std::path::Path,
+    directory: &std::path::Path,
+    staging: &std::path::Path,
+    exiting: bool,
+) -> Result<(), String> {
+    stage_portable_archive(bytes, staging)?;
+    let staged_helper = directory.join("CodexUsageUpdater.next.exe");
+    std::fs::rename(staging.join(PORTABLE_HELPER), &staged_helper)
+        .map_err(|error| error.to_string())?;
 
     let mut command = std::process::Command::new(&staged_helper);
     command
         .arg(std::process::id().to_string())
-        .arg(&current_exe)
-        .arg(&staged_exe)
-        .arg(&helper)
-        .arg(if exiting { "--no-restart" } else { "--restart" })
+        .arg(current_exe)
+        .arg(staging.join(PORTABLE_APP))
+        .arg(directory.join(PORTABLE_HELPER))
+        .arg(if exiting { "--no-restart-staged" } else { "--restart-staged" })
         .args(std::env::args_os().skip(1))
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
@@ -277,32 +272,49 @@ fn install_verified_bytes(
         command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     }
     command.spawn().map_err(|error| {
-        let _ = std::fs::remove_file(&staged_exe);
         let _ = std::fs::remove_file(&staged_helper);
         error.to_string()
     })?;
-    if !exiting {
-        app.exit(0);
+    Ok(())
+}
+
+fn stage_portable_archive(bytes: &[u8], staging: &std::path::Path) -> Result<(), String> {
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes))
+        .map_err(|error| format!("Invalid portable update archive: {error}"))?;
+    for (name, limit) in [(PORTABLE_APP, 256 * 1024 * 1024), (PORTABLE_HELPER, MAX_HELPER_BYTES)] {
+        let entry = archive.by_name(name)
+            .map_err(|error| format!("Portable update is missing {name}: {error}"))?;
+        stage_portable_entry(entry, &staging.join(name), limit)
+            .map_err(|error| format!("Could not stage {name}: {error}"))?;
+    }
+
+    // Older archives may omit a bridge. Leave the installed copy in place when
+    // an optional entry is absent or cannot be extracted completely.
+    for name in [crate::claude::install::BRIDGE_EXE, crate::antigravity::install::BRIDGE_EXE] {
+        if let Ok(entry) = archive.by_name(name) {
+            let path = staging.join(name);
+            if stage_portable_entry(entry, &path, MAX_HELPER_BYTES).is_err() {
+                match std::fs::remove_file(&path) {
+                    Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                        return Err(format!("Could not discard incomplete {name}: {error}"));
+                    }
+                    _ => {}
+                }
+            }
+        }
     }
     Ok(())
 }
 
-fn replace_optional_bridge<R: std::io::Read + std::io::Seek>(
-    archive: &mut zip::ZipArchive<R>,
-    directory: &std::path::Path,
-    bridge_exe: &str,
-) {
-    if let Ok(mut bridge_archive) = archive.by_name(bridge_exe) {
-        if bridge_archive.size() <= 64 * 1024 * 1024 {
-            let bridge = directory.join(bridge_exe);
-            let staged_bridge = bridge.with_extension("exe.next");
-            let copied = std::fs::File::create(&staged_bridge)
-                .and_then(|mut file| std::io::copy(&mut bridge_archive, &mut file));
-            if copied.is_err() || std::fs::rename(&staged_bridge, &bridge).is_err() {
-                let _ = std::fs::remove_file(&staged_bridge);
-            }
-        }
+fn stage_portable_entry<R: std::io::Read>(
+    mut entry: zip::read::ZipFile<'_, R>, path: &std::path::Path, limit: u64,
+) -> std::io::Result<()> {
+    if entry.size() > limit {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "archive entry is too large"));
     }
+    let mut file = std::fs::File::create_new(path)?;
+    std::io::copy(&mut entry, &mut file)?;
+    Ok(())
 }
 
 async fn prepare_update(app: &AppHandle, state: &AppState) -> Result<(), String> {
